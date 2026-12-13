@@ -1,0 +1,80 @@
+# CrazyShoppe mobile app (React Native + Expo)
+
+The Android and iOS shopping app for the CrazyShoppe multi-vendor marketplace. It talks to the Laravel
+website's JSON API (`/api/v1`, added in website version **1.12.0**), so products, makers, banners, coupons,
+shipping, Razorpay and tailors are all managed from the website's admin as usual.
+
+Built with Expo SDK 58, Expo Router, TanStack Query and Zustand, styled after the CrazyShoppe Stitch
+design system (Marketplace Blue `#0056C3`, CrazyShoppe Gold `#F9BD00`, Alatsi + Instrument Sans).
+
+## Screens
+
+| Tab / screen | What it does |
+| --- | --- |
+| Home | Offer strip, category rail, homepage slider and offer tiles (text over image / side-by-side / image only), offer popup (once per banner), flash deals, trending, Bespoke Studio promo, top makers, new arrivals |
+| Explore | Category bubbles and sub-categories, sort, quick filters (Deals, 4★ & above, Verified makers, Local pickup, In stock) and a filter sheet (price, size, colour, discount, rating, makers) with infinite scroll |
+| Search | Live search while typing (products, categories, makers) with recent searches |
+| Product | Photo gallery, price / MRP / % off, size and colour variants with sold-out sizes crossed out, size chart, custom options, tailor picker for bespoke items, quantity, offers, shipping, specs, ratings and reviews, similar items and more from the maker, Add to Cart / Buy Now |
+| Try it on | Put the garment over your own photo (camera or gallery), then drag, resize and fade it. Nothing is uploaded |
+| Studio | Bespoke Studio: how it works, bespoke designs, specialities and tailors |
+| Tailors / Tailor | Tailor directory (city, speciality, home visits, search) and profile (price list, portfolio, reviews, WhatsApp) |
+| Store | Maker page with follow, sort and categories |
+| Cart | Server-priced cart (stock, variants, coupons, shipping per maker, tax), coupon box, price details |
+| Checkout | Contact, delivery or local pickup, measurements for bespoke items, payment methods enabled on the website |
+| Pay | Razorpay Checkout inside the app (UPI apps open outside), verified by the server; Route splits to vendors happen on the server |
+| Orders / Order | Order list, status tracker, timeline, items with tailor stage and tracking, totals, pay-now for unpaid online orders |
+| Account | Sign in / register, profile and address, notifications, sign out |
+
+## Run it
+
+Requirements: Node 20+ and the Expo Go app on your phone (or an Android emulator / iOS simulator).
+
+```bash
+cd mobile
+npm install
+cp .env.example .env          # then set EXPO_PUBLIC_API_URL to your website, e.g. https://crazyshoppe.in
+npx expo start                # scan the QR code with Expo Go
+```
+
+The website must run version 1.12.0 or newer (it adds the API). For a phone on your Wi-Fi testing against a
+local Laravel server, use your computer's LAN address, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000`
+and start Laravel with `php artisan serve --host 0.0.0.0`.
+
+Everything the app uses works in Expo Go (WebView for Razorpay, image picker for try-on, secure storage for
+the sign-in token).
+
+## Build for the stores
+
+```bash
+npm install -g eas-cli
+eas login
+eas build --platform android --profile preview      # installable APK for testing
+eas build --platform all --profile production       # Play Store / App Store builds
+eas submit --platform android                       # or ios
+```
+
+Before the first store build, set your own `ios.bundleIdentifier` and `android.package` in `app.json`
+(currently `com.crazyshoppe.app`), and put the production `EXPO_PUBLIC_API_URL` in EAS environment variables
+or in `extra.apiUrl` in `app.json`.
+
+## Checks
+
+```bash
+npm run typecheck   # TypeScript
+npm run lint        # ESLint (expo lint)
+npm test            # unit tests for prices, cart lines and helpers (node --test)
+```
+
+## Code map
+
+```
+src/app/            screens (Expo Router: every file is a route)
+  (tabs)/           Home, Explore, Studio, Cart, Account
+  product/[slug]    product page          try-on/[slug]   virtual try-on
+  store/[slug]      maker page            tailor/[slug]   tailor profile
+  orders/           order list + detail   pay/[number]    Razorpay payment
+src/components/     UI kit (buttons, chips, price, cards, banners, sheets, top bars)
+src/lib/            API client, types, formatting, cart logic, hooks
+src/store/          sign-in (secure token) and cart (saved on the phone)
+src/theme/          colours, fonts, spacing from the design system
+```

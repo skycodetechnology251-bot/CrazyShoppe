@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "CrazyShoppe",
+    "slug": "crazyshoppe",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.crazyshoppe.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Choose a photo of yourself to try clothes on.",
+        "NSCameraUsageDescription": "Take a photo of yourself to try clothes on."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F9BD00",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.crazyshoppe.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 220,
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of yourself to try clothes on.",
+          "cameraPermission": "Take a photo of yourself to try clothes on."
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "scheme": "crazyshoppe",
+    "primaryColor": "#0056C3",
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "https://your-domain.com"
+    }
+  }
+}
