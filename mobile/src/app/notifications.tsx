@@ -24,7 +24,7 @@ export default function Notifications() {
     <View style={{ flex: 1 }}>
       <BackBar
         title="Notifications"
-        right={q.data?.unread ? <Pressable onPress={() => read.mutate(undefined)} hitSlop={8}><T v="labelMd" color={colors.onPrimary}>Mark all read</T></Pressable> : null}
+        right={q.data?.unread ? <Pressable onPress={() => read.mutate(undefined)} hitSlop={8}><T v="labelMd" color={colors.onHeader}>Mark all read</T></Pressable> : null}
       />
       {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <FlatList

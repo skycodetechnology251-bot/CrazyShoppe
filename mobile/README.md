@@ -4,8 +4,10 @@ The Android and iOS shopping app for the CrazyShoppe multi-vendor marketplace. I
 website's JSON API (`/api/v1`, added in website version **1.12.0**), so products, makers, banners, coupons,
 shipping, Razorpay and tailors are all managed from the website's admin as usual.
 
-Built with Expo SDK 58, Expo Router, TanStack Query and Zustand, styled after the CrazyShoppe Stitch
-design system (Marketplace Blue `#0056C3`, CrazyShoppe Gold `#F9BD00`, Alatsi + Instrument Sans).
+Built with Expo SDK 58, Expo Router, TanStack Query and Zustand. It uses the same yellow & sandal theme as the
+website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo, sandalwood brown buttons and links
+(`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
+All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 
 ## Screens
 

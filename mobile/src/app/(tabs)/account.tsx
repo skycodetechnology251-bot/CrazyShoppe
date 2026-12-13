@@ -29,18 +29,18 @@ export default function Account() {
       <View style={[st.head, { paddingTop: insets.top + space.lg }]}>
         {user ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={st.avatar}><T v="headlineMd" color={colors.onGold}>{user.initials}</T></View>
+            <View style={st.avatar}><T v="headlineMd" color={colors.inverseOnSurface}>{user.initials}</T></View>
             <View style={{ flex: 1 }}>
-              <T v="headlineMd" color="#fff">Hello, {user.name.split(' ')[0]}</T>
-              <T v="bodySm" color="#E5EEFF">{user.email}</T>
+              <T v="headlineMd" color={colors.onHeader}>Hello, {user.name.split(' ')[0]}</T>
+              <T v="bodySm" color={colors.onHeaderMuted}>{user.email}</T>
             </View>
           </View>
         ) : (
           <View style={{ gap: 10 }}>
-            <T v="headlineMd" color="#fff">Welcome to CrazyShoppe</T>
-            <T v="bodyMd" color="#E5EEFF">Sign in for faster checkout, order tracking and offers.</T>
+            <T v="headlineMd" color={colors.onHeader}>Welcome to CrazyShoppe</T>
+            <T v="bodyMd" color={colors.onHeaderMuted}>Sign in for faster checkout, order tracking and offers.</T>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button kind="gold" title="Sign In" style={{ flex: 1 }} onPress={() => router.push('/login')} />
+              <Button kind="primary" title="Sign In" style={{ flex: 1 }} onPress={() => router.push('/login')} />
               <Button kind="outline" title="Create Account" style={{ flex: 1 }} onPress={() => router.push('/register')} />
             </View>
           </View>
@@ -98,8 +98,8 @@ function Quick({ icon, label, onPress }: { icon: string; label: string; onPress:
 }
 
 const st = StyleSheet.create({
-  head: { backgroundColor: colors.primary, padding: space.lg },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  head: { backgroundColor: colors.header, padding: space.lg },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.inverseSurface, alignItems: 'center', justifyContent: 'center' },
   list: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },

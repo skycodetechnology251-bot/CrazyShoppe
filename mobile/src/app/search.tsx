@@ -55,7 +55,7 @@ export default function Search() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={[st.bar, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Back"><Icon name="arrow_back" color={colors.onPrimary} /></Pressable>
+        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityLabel="Back"><Icon name="arrow_back" color={colors.onHeader} /></Pressable>
         <View style={st.box}>
           <Icon name="search" size={20} color={colors.onSurfaceVariant} />
           <TextInput
@@ -131,7 +131,7 @@ export default function Search() {
 }
 
 const st = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primary, paddingHorizontal: space.page, paddingBottom: space.md },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.header, paddingHorizontal: space.page, paddingBottom: space.md },
   box: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 12 },
   input: { flex: 1, paddingVertical: 10, fontFamily: fonts.body, fontSize: 15, color: colors.onSurface },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.lg, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },

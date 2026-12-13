@@ -48,11 +48,11 @@ export default function TryOn() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.inverseSurface }}>
       <BackBar title="Try it on" />
-      <View style={{ width, height: stageH, backgroundColor: '#1b2738', overflow: 'hidden' }}>
+      <View style={{ width, height: stageH, backgroundColor: '#2A2118', overflow: 'hidden' }}>
         {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
           <View style={st.placeholder}>
-            <Icon name="person" size={120} color="#3b4a60" />
-            <T v="bodyMd" color="#C2C6D6" style={{ textAlign: 'center' }}>Add a front-facing photo of yourself, standing straight in good light.</T>
+            <Icon name="person" size={120} color="#6B5640" />
+            <T v="bodyMd" color="#E3D4BD" style={{ textAlign: 'center' }}>Add a front-facing photo of yourself, standing straight in good light.</T>
           </View>
         )}
         {image ? (
@@ -85,7 +85,7 @@ function Control({ icon, onPress, label }: { icon: string; onPress: () => void; 
   return (
     <Pressable onPress={onPress} style={st.control} accessibilityLabel={label}>
       <Icon name={icon} color="#fff" />
-      <T v="labelSm" color="#C2C6D6">{label}</T>
+      <T v="labelSm" color="#E3D4BD">{label}</T>
     </Pressable>
   );
 }

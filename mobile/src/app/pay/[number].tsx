@@ -19,10 +19,10 @@ function checkoutHtml(p: RazorpayPayment) {
     name: p.name,
     description: p.description,
     prefill: p.prefill,
-    theme: { color: colors.primary },
+    theme: { color: colors.header },
   };
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font-family:-apple-system,Roboto,sans-serif;background:#F1F4F9;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#424754}</style></head>
+<style>body{font-family:-apple-system,Roboto,sans-serif;background:#F8F1E5;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#5E5243}</style></head>
 <body><p>Opening secure payment…</p>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>

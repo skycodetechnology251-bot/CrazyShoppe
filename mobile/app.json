@@ -37,7 +37,7 @@
         {
           "image": "./assets/splash-logo.png",
           "imageWidth": 220,
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#F8F1E5"
         }
       ],
       [
@@ -50,7 +50,7 @@
       "expo-web-browser"
     ],
     "scheme": "crazyshoppe",
-    "primaryColor": "#0056C3",
+    "primaryColor": "#F9BD00",
     "experiments": {
       "typedRoutes": true
     },

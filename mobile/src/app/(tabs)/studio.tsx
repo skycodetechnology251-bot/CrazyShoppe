@@ -27,7 +27,7 @@ export default function Studio() {
           <View style={st.hero}>
             <View style={st.badge}><T v="labelSm" color={colors.onGold}>BESPOKE STUDIO</T></View>
             <T v="displayLg" color="#fff">Made for you, stitched by hand</T>
-            <T v="bodyMd" color="#E5EEFF">Custom kurtas, blouses, lehengas and suits from verified local tailors.</T>
+            <T v="bodyMd" color={colors.onPrimaryMuted}>Custom kurtas, blouses, lehengas and suits from verified local tailors.</T>
           </View>
 
           <View style={st.steps}>

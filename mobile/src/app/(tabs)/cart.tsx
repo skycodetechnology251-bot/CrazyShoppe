@@ -31,7 +31,7 @@ export default function Cart() {
   return (
     <View style={{ flex: 1 }}>
       <View style={[st.head, { paddingTop: insets.top + 8 }]}>
-        <T v="titleLg" color={colors.onPrimary}>My Cart{count ? ` (${count})` : ''}</T>
+        <T v="titleLg" color={colors.onHeader}>My Cart{count ? ` (${count})` : ''}</T>
         <View style={st.safe}><Icon name="verified_user" size={14} color={colors.onGold} /><T v="labelSm" color={colors.onGold}>Safe Pay</T></View>
       </View>
       {!lines.length ? (
@@ -141,7 +141,7 @@ function Row({ label, value, green, bold }: { label: string; value: string; gree
 
 
 const st = StyleSheet.create({
-  head: { backgroundColor: colors.primary, paddingHorizontal: space.page, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  head: { backgroundColor: colors.header, paddingHorizontal: space.page, paddingBottom: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   safe: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.gold, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 3 },
   thumb: { width: 80, height: 80, borderRadius: radius.sm, backgroundColor: colors.surfaceLow },
   lineFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },

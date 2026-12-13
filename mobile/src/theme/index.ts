@@ -1,29 +1,39 @@
-/** CrazyShoppe design tokens (from the Stitch "Marketplace Design System"). */
+/** CrazyShoppe design tokens: yellow & sandal theme, matching the website (v1.13.0). */
 export const colors = {
-  primary: '#0056C3',
+  /** Yellow brand header and bars. */
+  header: '#F9BD00',
+  onHeader: '#2B1D00',
+  onHeaderMuted: '#5C4300',
+  headerContainer: '#FFD873',
+  /** Sandalwood: links, chips, main buttons and active states (readable on white). */
+  primary: '#8B5E34',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#1F6FEB',
-  secondary: '#785A00',
+  primaryContainer: '#A8794A',
+  onPrimaryMuted: '#F3E5CF',
+  sandal: '#E8D5B5',
+  secondary: '#7A4F00',
   gold: '#F9BD00',
   onGold: '#251A00',
-  tertiary: '#A33900',
-  tertiaryContainer: '#CC4900',
+  tertiary: '#9A4E00',
+  tertiaryContainer: '#FF9F0A',
+  onTertiaryContainer: '#2B1D00',
   success: '#1B7A37',
   successContainer: '#E6F4EA',
   onSuccessContainer: '#0D471D',
   warning: '#B45309',
   error: '#BA1A1A',
   errorContainer: '#FFDAD6',
-  background: '#F1F4F9',
+  background: '#F8F1E5',
   surface: '#FFFFFF',
-  surfaceLow: '#EFF4FF',
-  surfaceContainer: '#E5EEFF',
-  surfaceHigh: '#DCE9FF',
-  onSurface: '#0B1C30',
-  onSurfaceVariant: '#424754',
-  outline: '#727786',
-  outlineVariant: '#C2C6D6',
-  inverseSurface: '#213145',
+  surfaceLow: '#FCF7EE',
+  surfaceContainer: '#F2E7D5',
+  surfaceHigh: '#ECDFC9',
+  onSurface: '#2A2118',
+  onSurfaceVariant: '#5E5243',
+  outline: '#8C7B66',
+  outlineVariant: '#E3D4BD',
+  inverseSurface: '#3B2A1A',
+  inverseOnSurface: '#FFF7EC',
   scrim: 'rgba(0,0,0,0.45)',
 } as const;
 
@@ -54,7 +64,7 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, page: 12 } as const
 export const radius = { sm: 4, md: 8, lg: 12, xl: 16, xxl: 24, full: 9999 } as const;
 
 export const shadow = {
-  shadowColor: '#0B1C30',
+  shadowColor: '#2A2118',
   shadowOpacity: 0.08,
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },

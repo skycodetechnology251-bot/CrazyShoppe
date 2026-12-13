@@ -24,7 +24,7 @@ export function T({ v = 'bodyMd', color = colors.onSurface, style, children, num
 type ButtonKind = 'primary' | 'buy' | 'gold' | 'outline' | 'ghost';
 export function Button({ title, onPress, kind = 'primary', icon, loading, disabled, style, small }: { title: string; onPress?: () => void; kind?: ButtonKind; icon?: string; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean }) {
   const bg = { primary: colors.primary, buy: colors.tertiaryContainer, gold: colors.gold, outline: colors.surface, ghost: 'transparent' }[kind];
-  const fg = { primary: colors.onPrimary, buy: '#FFFFFF', gold: colors.onGold, outline: colors.primary, ghost: colors.primary }[kind];
+  const fg = { primary: colors.onPrimary, buy: colors.onTertiaryContainer, gold: colors.onGold, outline: colors.primary, ghost: colors.primary }[kind];
   return (
     <Pressable
       accessibilityRole="button"

@@ -57,7 +57,7 @@ export default function Tailors() {
 }
 
 const st = StyleSheet.create({
-  searchWrap: { backgroundColor: colors.primary, paddingHorizontal: space.page, paddingBottom: space.md },
+  searchWrap: { backgroundColor: colors.header, paddingHorizontal: space.page, paddingBottom: space.md },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 12 },
   input: { flex: 1, paddingVertical: 10, fontFamily: fonts.body, fontSize: 15, color: colors.onSurface },
 });

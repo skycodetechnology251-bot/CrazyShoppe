@@ -40,8 +40,8 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <TopBar>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Icon name="location_on" size={16} color={colors.onPrimary} />
-          <T v="bodySm" color={colors.onPrimary} numberOfLines={1}>
+          <Icon name="location_on" size={16} color={colors.onHeader} />
+          <T v="bodySm" color={colors.onHeaderMuted} numberOfLines={1}>
             {user?.city ? `Deliver to ${user.name.split(' ')[0]} · ${user.city}${user.postcode ? ' ' + user.postcode : ''}` : 'Handmade by independent makers'}
           </T>
         </View>
@@ -53,8 +53,8 @@ export default function Home() {
         >
           {d!.banners.strip[0] ? (
             <Pressable onPress={() => open(d!.banners.strip[0].target, d!.banners.strip[0].link)} style={[st.strip, { backgroundColor: d!.banners.strip[0].bg_color || colors.inverseSurface }]}>
-              <Icon name="local_offer" size={14} color="#fff" />
-              <T v="labelMd" color="#fff" numberOfLines={1}>{d!.banners.strip[0].title}</T>
+              <Icon name="local_offer" size={14} color={d!.banners.strip[0].text_color === 'dark' ? colors.onSurface : '#fff'} />
+              <T v="labelMd" color={d!.banners.strip[0].text_color === 'dark' ? colors.onSurface : '#fff'} numberOfLines={1}>{d!.banners.strip[0].title}</T>
             </Pressable>
           ) : null}
           <CategoryRail categories={d!.categories} />
@@ -88,7 +88,7 @@ export default function Home() {
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={st.studioBadge}><T v="labelSm" color={colors.onGold}>BESPOKE STUDIO</T></View>
                 <T v="headlineMd" color="#fff">Made to measure, by local tailors</T>
-                <T v="bodySm" color="#E5EEFF">Pick a design, add your measurements and choose your tailor.</T>
+                <T v="bodySm" color={colors.onPrimaryMuted}>Pick a design, add your measurements and choose your tailor.</T>
               </View>
               <View style={st.studioIcon}><Icon name="content_cut" size={32} color={colors.onGold} /></View>
             </Pressable>
