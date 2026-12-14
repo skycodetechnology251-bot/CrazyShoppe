@@ -1,4 +1,4 @@
-import { API_URL } from './config';
+import { getApiUrl } from './config';
 import { toQuery } from './format';
 import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
@@ -35,7 +35,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
   if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try {
-    res = await fetch(API_URL + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal });
+    res = await fetch(getApiUrl() + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal });
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e;
     throw new ApiError(0, 'No connection. Check your internet and try again.');

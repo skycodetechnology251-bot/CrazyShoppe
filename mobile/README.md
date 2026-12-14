@@ -42,8 +42,34 @@ The website must run version 1.12.0 or newer (it adds the API). For a phone on y
 local Laravel server, use your computer's LAN address, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000`
 and start Laravel with `php artisan serve --host 0.0.0.0`.
 
+If the build has no real address (it is still `your-domain.com`), the app shows a **Connect your store** screen
+on first launch and remembers the address you type. It can be changed later from **Account → Website address**.
+
 Everything the app uses works in Expo Go (WebView for Razorpay, image picker for try-on, secure storage for
 the sign-in token).
+
+## Signed Android APK (GitHub Actions)
+
+`.github/workflows/android-apk.yml` builds a release APK on GitHub and attaches it to a GitHub release. Push a tag
+to run it:
+
+```bash
+git tag app-v1.0.1 && git push origin app-v1.0.1
+```
+
+To have GitHub sign it with your upload key, add the four `CS_UPLOAD_*` secrets listed at the top of the workflow
+(Settings → Secrets and variables → Actions). To sign on your own computer instead, use `apksigner` from the
+Android SDK build-tools:
+
+```bash
+apksigner sign --ks crazyshoppe-upload.jks --ks-key-alias crazyshoppe --out CrazyShoppe.apk app-release.apk
+```
+
+Every update must be signed with the **same** key (`crazyshoppe-upload.jks`), or phones will refuse to install it
+over the old version. Never commit the keystore: this repository is public. Bump `android.versionCode` in
+`app.json` for each new APK. Locally, `plugins/withReleaseSigning.js` signs release builds when the
+`CS_UPLOAD_STORE_FILE`, `CS_UPLOAD_STORE_PASSWORD`, `CS_UPLOAD_KEY_ALIAS` and `CS_UPLOAD_KEY_PASSWORD`
+environment variables are set (`npx expo prebuild -p android && cd android && ./gradlew assembleRelease`).
 
 ## Build for the stores
 

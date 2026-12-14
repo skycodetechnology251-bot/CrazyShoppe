@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, T } from '@/components/ui';
-import { SITE_URL } from '@/lib/config';
+import { getSiteUrl } from '@/lib/config';
 import { useShopConfig } from '@/lib/hooks';
 import { useAuth } from '@/store/auth';
 import { colors, radius, space } from '@/theme';
@@ -20,8 +20,9 @@ export default function Account() {
     { icon: 'notifications', label: 'Notifications', href: '/notifications', badge: user?.unread_notifications },
     { icon: 'location_on', label: 'Addresses & profile', href: '/profile' },
     { icon: 'content_cut', label: 'Bespoke Studio & tailors', href: '/studio' },
-    { icon: 'storefront', label: 'Sell on CrazyShoppe', onPress: () => WebBrowser.openBrowserAsync(`${SITE_URL}/sell`) },
-    { icon: 'help', label: 'Help & support', onPress: () => (config?.support_email ? Linking.openURL(`mailto:${config.support_email}`) : WebBrowser.openBrowserAsync(SITE_URL)) },
+    { icon: 'storefront', label: 'Sell on CrazyShoppe', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/sell`) },
+    { icon: 'language', label: 'Website address', href: '/site' },
+    { icon: 'help', label: 'Help & support', onPress: () => (config?.support_email ? Linking.openURL(`mailto:${config.support_email}`) : WebBrowser.openBrowserAsync(getSiteUrl())) },
   ];
 
   return (

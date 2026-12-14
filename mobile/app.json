@@ -22,7 +22,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.crazyshoppe.app"
+      "package": "com.crazyshoppe.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -47,7 +48,8 @@
           "cameraPermission": "Take a photo of yourself to try clothes on."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "./plugins/withReleaseSigning"
     ],
     "scheme": "crazyshoppe",
     "primaryColor": "#F9BD00",

@@ -1,0 +1,92 @@
+# Builds the CrazyShoppe Android app (release APK) and attaches it to a GitHub release.
+#
+# Run it by pushing a tag such as app-v1.0.0 (git tag app-v1.0.0 && git push origin app-v1.0.0),
+# or from the Actions tab with "Run workflow".
+#
+# Signing: add these repository secrets (Settings → Secrets and variables → Actions) to sign with your upload key:
+#   CS_UPLOAD_KEYSTORE_BASE64  base64 of crazyshoppe-upload.jks   (base64 -w0 crazyshoppe-upload.jks)
+#   CS_UPLOAD_STORE_PASSWORD, CS_UPLOAD_KEY_ALIAS, CS_UPLOAD_KEY_PASSWORD
+# Without them the APK is signed with the debug key and must be re-signed before you share it.
+# Optional repository variable EXPO_PUBLIC_API_URL builds your website address into the app; without it the app
+# asks for the address on first launch.
+name: Android APK
+
+on:
+  push:
+    tags: ['app-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      CI: '1'
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('app-build-{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Load the upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.CS_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.CS_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CS_UPLOAD_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.CS_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            {
+              echo "CS_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks"
+              echo "CS_UPLOAD_STORE_PASSWORD=$STORE_PW"
+              echo "CS_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+              echo "CS_UPLOAD_KEY_PASSWORD=$KEY_PW"
+              echo "SIGNED_WITH=upload key"
+            } >> "$GITHUB_ENV"
+          else
+            echo "SIGNED_WITH=debug key (re-sign before sharing)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APK
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/CrazyShoppe-$TAG.apk"
+          gh release create "$TAG" "$RUNNER_TEMP/CrazyShoppe-$TAG.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "CrazyShoppe Android $TAG" --notes "Release APK built from ${GITHUB_SHA::7}. Signed with: $SIGNED_WITH." --prerelease
+
+      - name: Publish the build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch "$RUNNER_TEMP/gradle.log"
+          gh release create "$TAG-failed" "$RUNNER_TEMP/gradle.log" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "CrazyShoppe Android $TAG (failed)" --notes "Build failed; the Gradle log is attached." --prerelease

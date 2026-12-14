@@ -5,8 +5,10 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SiteAddressForm } from '@/components/SiteAddress';
+import { getSiteUrl, loadSiteUrl } from '@/lib/config';
 import { useAuth } from '@/store/auth';
 import { colors } from '@/theme';
 
@@ -27,16 +29,30 @@ export default function RootLayout() {
   const ready = useAuth((s) => s.ready);
   const restore = useAuth((s) => s.restore);
 
+  // The website address: built in, or saved on the phone from the first-launch screen.
+  const [site, setSite] = useState<string | null>(null);
   useEffect(() => {
-    restore();
-  }, [restore]);
+    loadSiteUrl().then(setSite);
+  }, []);
+  useEffect(() => {
+    if (site) restore();
+  }, [site, restore]);
 
-  const loaded = (fontsLoaded || !!fontError) && ready;
+  const loaded = (fontsLoaded || !!fontError) && site !== null && (ready || !site);
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});
   }, [loaded]);
 
   if (!loaded) return null;
+
+  if (!site) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <SiteAddressForm firstRun onSaved={() => setSite(getSiteUrl())} />
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>
