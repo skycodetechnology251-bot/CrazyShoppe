@@ -1,0 +1,68 @@
+# Checks the latest Android APK build: Google's apksigner and zipalign checks, then installs and opens it on an
+# Android emulator and takes a screenshot. It also publishes apksigner.jar and zipalign (from the Android SDK
+# build-tools) so an APK can be re-signed with the official tool. Results go to a release named android-check-<run>.
+name: Android APK check
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - name: Download the latest APK build
+        run: |
+          mkdir -p "$OUT" apk
+          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[].tagName | select(startswith("app-build-") and (endswith("-failed") | not))][0]')
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir apk
+          cp apk/*.apk app.apk
+
+      - name: Signature and alignment checks
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT" | tee "$OUT/report.txt"
+          { echo "== apksigner verify ($TAG)"; "$BT/apksigner" verify --verbose --print-certs app.apk 2>&1 || true
+            echo "== zipalign -c -P 16 4"; "$BT/zipalign" -c -P 16 -v 4 app.apk 2>&1 | tail -3 || true
+            echo "== badging"; "$BT/aapt2" dump badging app.apk 2>&1 | head -8 || true; } >> "$OUT/report.txt"
+          mkdir -p tools/lib64 && cp "$BT/lib/apksigner.jar" "$BT/zipalign" tools/ && cp -r "$BT/lib64/." tools/lib64/ 2>/dev/null || true
+          tar -czf "$OUT/android-build-tools.tar.gz" -C tools .
+          cat "$OUT/report.txt"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Install and open on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r app.apk > $OUT/install.txt 2>&1 || true
+            cat $OUT/install.txt
+            adb shell monkey -p com.crazyshoppe.app -c android.intent.category.LAUNCHER 1 || true
+            sleep 30
+            adb exec-out screencap -p > $OUT/emulator-screen.png || true
+            adb shell pidof com.crazyshoppe.app > $OUT/running.txt 2>&1 || echo "not running" > $OUT/running.txt
+            adb logcat -d -s AndroidRuntime:E ReactNativeJS:V ReactNative:E > $OUT/logcat.txt 2>&1 || true
+
+      - name: Publish results
+        if: always()
+        run: |
+          ls -la "$OUT"
+          gh release create "android-check-${{ github.run_number }}" "$OUT"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Android APK check ${{ github.run_number }}" --notes "Checks for $TAG: signature, alignment, emulator install." --prerelease
