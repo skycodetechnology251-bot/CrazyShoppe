@@ -51,7 +51,7 @@ the sign-in token).
 ## Signed Android APK (GitHub Actions)
 
 `.github/workflows/android-apk.yml` builds a release APK on GitHub and attaches it to a GitHub release. Push a tag
-to run it:
+(or change anything in `mobile/` on main) to run it:
 
 ```bash
 git tag app-v1.0.1 && git push origin app-v1.0.1
