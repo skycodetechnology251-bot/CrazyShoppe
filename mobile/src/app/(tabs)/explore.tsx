@@ -47,6 +47,8 @@ export default function Explore() {
     deals: flag(params.deals),
     pickup: flag(params.pickup),
     verified: flag(params.verified),
+    manufacturer: flag(params.manufacturer),
+    bulk: flag(params.bulk),
     in_stock: flag(params.in_stock),
   });
   const [f, setF] = useState<Filters>(fromParams);
@@ -106,13 +108,21 @@ export default function Explore() {
         <Toggle label="Deals" on={!!f.deals} onPress={() => set({ deals: !f.deals })} />
         <Toggle label="4★ & above" on={f.rating === 4} onPress={() => set({ rating: f.rating === 4 ? undefined : 4 })} />
         <Toggle label="Verified makers" on={!!f.verified} onPress={() => set({ verified: !f.verified })} />
+        <Toggle label="Manufacturers" on={!!f.manufacturer} onPress={() => set({ manufacturer: !f.manufacturer })} />
+        <Toggle label="Bulk prices" on={!!f.bulk} onPress={() => set({ bulk: !f.bulk })} />
         <Toggle label="Local pickup" on={!!f.pickup} onPress={() => set({ pickup: !f.pickup })} />
         <Toggle label="In stock" on={!!f.in_stock} onPress={() => set({ in_stock: !f.in_stock })} />
       </ScrollView>
       {first ? (
         <View style={st.count}>
           <T v="titleSm">{current ? current.name : f.q ? `Results for "${f.q}"` : 'All products'}</T>
-          <T v="bodySm" color={colors.onSurfaceVariant}>{first.meta.total} items</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable onPress={() => router.push({ pathname: '/manufacturers', params: current ? { category: current.slug } : {} })} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Icon name="factory" size={14} color={colors.primary} />
+              <T v="labelSm" color={colors.primary}>Manufacturers</T>
+            </Pressable>
+            <T v="bodySm" color={colors.onSurfaceVariant}>{first.meta.total} items</T>
+          </View>
         </View>
       ) : null}
     </View>

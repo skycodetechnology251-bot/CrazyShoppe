@@ -18,6 +18,8 @@ export default function Account() {
   const items: { icon: string; label: string; href?: Href; onPress?: () => void; badge?: number }[] = [
     { icon: 'receipt_long', label: 'My Orders', href: '/orders' },
     { icon: 'notifications', label: 'Notifications', href: '/notifications', badge: user?.unread_notifications },
+    { icon: 'chat', label: 'Messages', href: '/messages' },
+    { icon: 'factory', label: 'Manufacturers & bulk buying', href: '/manufacturers' },
     { icon: 'location_on', label: 'Addresses & profile', href: '/profile' },
     { icon: 'content_cut', label: 'Bespoke Studio & tailors', href: '/studio' },
     { icon: 'storefront', label: 'Sell on CrazyShoppe', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/sell`) },
@@ -62,7 +64,7 @@ export default function Account() {
               style={[st.item, i === items.length - 1 && { borderBottomWidth: 0 }]}
               onPress={() => {
                 if (it.onPress) return it.onPress();
-                if (!user && it.href !== '/studio') return router.push({ pathname: '/login', params: { next: String(it.href) } });
+                if (!user && it.href !== '/studio' && it.href !== '/manufacturers') return router.push({ pathname: '/login', params: { next: String(it.href) } });
                 router.push(it.href!);
               }}
             >

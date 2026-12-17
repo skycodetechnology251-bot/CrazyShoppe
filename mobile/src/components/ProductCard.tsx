@@ -1,12 +1,16 @@
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useMoney } from '@/lib/hooks';
 import type { ProductCard as P } from '@/lib/types';
 import { colors, radius, space } from '@/theme';
+import { bulkSummary, ManufacturerTag } from './Manufacturer';
 import { Price } from './Price';
 import { Icon, RatingPill, T } from './ui';
 
 export function ProductCard({ p, width }: { p: P; width: number }) {
+  const money = useMoney();
+  const bulk = bulkSummary(p.min_order_qty, p.bulk_prices, money);
   return (
     <View style={{ width }}>
     <Link href={{ pathname: '/product/[slug]', params: { slug: p.slug } }} asChild>
@@ -16,6 +20,7 @@ export function ProductCard({ p, width }: { p: P; width: number }) {
           {p.discount_percent ? (
             <View style={st.offBadge}><T v="labelSm" color="#fff">{p.discount_percent}% OFF</T></View>
           ) : null}
+          {p.store?.is_manufacturer ? <View style={st.maker}><ManufacturerTag small /></View> : null}
           {!p.in_stock ? <View style={st.soldOut}><T v="labelMd" color="#fff">Sold out</T></View> : null}
         </View>
         <View style={{ padding: space.sm, gap: 3 }}>
@@ -27,6 +32,7 @@ export function ProductCard({ p, width }: { p: P; width: number }) {
           ) : null}
           <T v="titleSm" numberOfLines={2} style={{ minHeight: 36 }}>{p.name}</T>
           <Price price={p.price} compare={p.compare_price} percent={p.discount_percent} size="sm" />
+          {bulk ? <T v="labelSm" color={colors.success} numberOfLines={1}>{bulk}</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 18 }}>
             <RatingPill rating={p.rating} small />
             {p.reviews_count ? <T v="bodySm" color={colors.onSurfaceVariant}>({p.reviews_count})</T> : null}
@@ -73,5 +79,6 @@ const st = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant, overflow: 'hidden' },
   imageWrap: { aspectRatio: 1, backgroundColor: colors.surfaceLow },
   offBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: colors.success, borderRadius: radius.sm, paddingHorizontal: 5, paddingVertical: 2 },
+  maker: { position: 'absolute', left: 6, bottom: 6 },
   soldOut: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,28,48,0.45)', alignItems: 'center', justifyContent: 'center' },
 });

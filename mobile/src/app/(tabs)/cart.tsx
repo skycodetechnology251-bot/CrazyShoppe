@@ -67,13 +67,22 @@ export default function Cart() {
                       ) : null}
                       <Price price={s?.price ?? l.price} compare={l.compare_price} size="md" />
                       {s ? <T v="bodySm" color={s.shipping ? colors.onSurfaceVariant : colors.success}>{s.shipping ? `Delivery ${money(s.shipping)}` : 'Free delivery'}</T> : null}
+                      {s && s.price < l.price && (s.min_order_qty ?? 1) <= s.qty ? <T v="bodySm" color={colors.success}>Bulk price applied</T> : null}
                       {issue ? <T v="bodySm" color={colors.error}>{issue.message}</T> : null}
+                      {!issue && s?.below_min_order ? <T v="bodySm" color={colors.error}>Minimum order {s.min_order_qty} (sizes and colours together)</T> : null}
                     </View>
                   </View>
                   <View style={st.lineFoot}>
                     <View style={st.stepper}>
                       <Pressable style={st.stepBtn} onPress={() => setQty(key, l.qty - 1)} accessibilityLabel="Decrease quantity"><T v="labelLg">−</T></Pressable>
-                      <T v="labelMd" style={{ paddingHorizontal: 12 }}>{l.qty}</T>
+                      <TextInput
+                        key={`${key}:${l.qty}`}
+                        defaultValue={String(l.qty)}
+                        keyboardType="number-pad"
+                        accessibilityLabel="Quantity"
+                        onEndEditing={(e) => setQty(key, Number(e.nativeEvent.text.replace(/[^0-9]/g, '')) || l.qty)}
+                        style={st.qtyInput}
+                      />
                       <Pressable style={st.stepBtn} onPress={() => setQty(key, l.qty + 1)} accessibilityLabel="Increase quantity"><T v="labelLg">+</T></Pressable>
                     </View>
                     <Pressable onPress={() => remove(key)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -122,7 +131,7 @@ export default function Cart() {
               {q ? <T v="headlineMd">{money(q.totals.total)}</T> : <T v="bodyMd">Updating prices…</T>}
               {q && q.totals.compare > q.totals.total ? <T v="bodySm" color={colors.onSurfaceVariant} style={{ textDecorationLine: 'line-through' }}>{money(q.totals.compare)}</T> : null}
             </View>
-            <Button kind="buy" title="Place Order" style={{ flex: 1 }} disabled={!q || !q.lines.length} onPress={() => router.push(user ? '/checkout' : { pathname: '/login', params: { next: '/checkout' } })} />
+            <Button kind="buy" title="Place Order" style={{ flex: 1 }} disabled={!q || !q.lines.length || q.lines.some((x) => x.below_min_order)} onPress={() => router.push(user ? '/checkout' : { pathname: '/login', params: { next: '/checkout' } })} />
           </View>
         </>
       )}
@@ -146,6 +155,7 @@ const st = StyleSheet.create({
   thumb: { width: 80, height: 80, borderRadius: radius.sm, backgroundColor: colors.surfaceLow },
   lineFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, overflow: 'hidden' },
+  qtyInput: { minWidth: 52, textAlign: 'center', paddingVertical: 4, fontFamily: fonts.semibold, fontSize: 14, color: colors.onSurface },
   stepBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceLow },
   input: { flex: 1, borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8, fontFamily: fonts.body, fontSize: 14, color: colors.onSurface },
   applied: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.successContainer, padding: 10, borderRadius: radius.md },

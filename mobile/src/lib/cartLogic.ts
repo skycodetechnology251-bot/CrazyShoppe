@@ -20,7 +20,10 @@ export function lineKey(l: Pick<CartLine, 'product_id' | 'variant_id' | 'options
   return `${l.product_id}|${l.variant_id ?? 0}|${l.tailor_id ?? 0}|${opts}`;
 }
 
-export function addLine(lines: CartLine[], line: CartLine, max = 99): CartLine[] {
+/** Most units of one line; the same as the website, so bulk orders fit. */
+export const MAX_QTY = 100000;
+
+export function addLine(lines: CartLine[], line: CartLine, max = MAX_QTY): CartLine[] {
   const key = lineKey(line);
   const i = lines.findIndex((l) => lineKey(l) === key);
   if (i === -1) return [...lines, { ...line, qty: Math.min(Math.max(1, line.qty), max) }];
@@ -29,7 +32,7 @@ export function addLine(lines: CartLine[], line: CartLine, max = 99): CartLine[]
 
 export function setQty(lines: CartLine[], key: string, qty: number): CartLine[] {
   if (qty < 1) return lines.filter((l) => lineKey(l) !== key);
-  return lines.map((l) => (lineKey(l) === key ? { ...l, qty: Math.min(qty, 99) } : l));
+  return lines.map((l) => (lineKey(l) === key ? { ...l, qty: Math.min(Math.floor(qty), MAX_QTY) } : l));
 }
 
 export function count(lines: CartLine[]): number {
@@ -45,4 +48,11 @@ export function findVariant<V extends { size: string | null; color: string | nul
   return variants.find((v) => (v.size ?? null) === (size ?? null) && (v.color ?? null) === (color ?? null))
     ?? (variants.every((v) => !v.color) ? variants.find((v) => v.size === size) : undefined)
     ?? (variants.every((v) => !v.size) ? variants.find((v) => v.color === color) : undefined);
+}
+
+/** Unit price for a quantity, from the product's bulk prices (the server's quote has the final say). */
+export function bulkUnitPrice(base: number, productPrice: number, tiers: { min_qty: number; price: number }[] | undefined, qty: number): number {
+  const tier = [...(tiers ?? [])].sort((a, b) => a.min_qty - b.min_qty).filter((t) => qty >= t.min_qty).pop();
+  if (!tier || productPrice <= 0) return base;
+  return Math.round(Math.min(base, (base * tier.price) / productPrice) * 100) / 100;
 }

@@ -78,3 +78,12 @@ export function toQuery(params: Record<string, unknown>): string {
   }
   return out.length ? `?${out.join('&')}` : '';
 }
+
+/** "14:05" today, else "3 Dec 2026, 14:05" — for chat messages. */
+export function chatTime(iso: string | null | undefined, now: Date = new Date()): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return d.toDateString() === now.toDateString() ? hm : `${shortDate(iso)}, ${hm}`;
+}

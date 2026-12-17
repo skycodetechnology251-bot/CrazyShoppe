@@ -2,6 +2,8 @@ export type Target =
   | { type: 'product' | 'category' | 'store' | 'tailor' | 'order'; value: string }
   | { type: 'explore'; value: Record<string, string | string[]> }
   | { type: 'studio'; value: null }
+  | { type: 'conversation'; value: string }
+  | { type: 'manufacturers'; value: string | null }
   | { type: 'url'; value: string };
 
 export interface User {
@@ -77,6 +79,11 @@ export interface StoreCard {
   rating: number;
   followers: number;
   is_verified: boolean;
+  /** "vendor" (shop) or "manufacturer" (factory selling direct, often in bulk). Older sites send nothing. */
+  seller_type?: 'vendor' | 'manufacturer';
+  is_manufacturer?: boolean;
+  /** Only in the manufacturers list. */
+  products_count?: number;
 }
 
 export interface StoreDetail extends StoreCard {
@@ -103,7 +110,16 @@ export interface ProductCard {
   in_stock: boolean;
   is_flash_deal: boolean;
   local_pickup: boolean;
-  store: { name: string; slug: string; is_verified: boolean } | null;
+  store: { name: string; slug: string; is_verified: boolean; is_manufacturer?: boolean } | null;
+  /** Fewest units that can be ordered (sizes/colours together); 1 = no minimum. */
+  min_order_qty?: number;
+  /** Lower unit prices from a quantity, lowest quantity first. */
+  bulk_prices?: BulkPrice[];
+}
+
+export interface BulkPrice {
+  min_qty: number;
+  price: number;
 }
 
 export interface Variant {
@@ -254,6 +270,8 @@ export interface QuoteLine {
   total: number;
   shipping: number;
   local_pickup: boolean;
+  min_order_qty?: number;
+  below_min_order?: boolean;
 }
 
 export interface Quote {
@@ -272,7 +290,7 @@ export interface Quote {
   };
   coupon: { code: string; description: string | null } | null;
   coupon_error: string | null;
-  issues: { index: number; message: string }[];
+  issues: { index: number; message: string; min_qty?: number }[];
   needs_measurements: boolean;
   pickup_available: boolean;
   payment_methods: PaymentMethod[];
@@ -350,4 +368,35 @@ export interface Notification {
   target: Target | null;
   read: boolean;
   at: string | null;
+}
+
+export interface Conversation {
+  id: number;
+  store: StoreCard;
+  product: { id: number; name: string; slug: string; image: string; price: number } | null;
+  last_message: { body: string | null; type: string; mine: boolean; at: string | null } | null;
+  unread: number;
+  last_message_at: string | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  type: 'text' | 'payment_link' | string;
+  body: string | null;
+  mine: boolean;
+  sender: string | null;
+  /** A seller's payment link: add product × qty to the cart and check out. */
+  payment_link: {
+    title: string | null;
+    amount: number;
+    qty: number;
+    product: { id: number; slug: string; name: string; image: string } | null;
+    available: boolean;
+  } | null;
+  read: boolean;
+  at: string | null;
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ChatMessage[];
 }

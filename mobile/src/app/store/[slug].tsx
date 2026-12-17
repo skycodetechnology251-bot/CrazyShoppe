@@ -3,10 +3,12 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { ManufacturerTag } from '@/components/Manufacturer';
 import { ProductCard, useGridWidth } from '@/components/ProductCard';
 import { BackBar, CartButton } from '@/components/TopBar';
 import { Button, Chip, Empty, ErrorState, Icon, Loading, RatingPill, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useStartChat } from '@/lib/chat';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
 
@@ -16,6 +18,7 @@ export default function StoreScreen() {
   const width = useGridWidth();
   const user = useAuth((s) => s.user);
   const qc = useQueryClient();
+  const startChat = useStartChat();
   const [sort, setSort] = useState('popular');
   const [category, setCategory] = useState<string | undefined>();
   const q = useInfiniteQuery({
@@ -49,19 +52,29 @@ export default function StoreScreen() {
                   <T v="headlineLg">{s.name}</T>
                   {s.is_verified ? <Icon name="verified" color={colors.primary} /> : null}
                 </View>
+                {s.is_manufacturer ? <ManufacturerTag /> : null}
                 {s.tagline ? <T v="bodyMd" color={colors.onSurfaceVariant} style={{ textAlign: 'center' }}>{s.tagline}</T> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <RatingPill rating={s.rating} />
                   <T v="bodySm" color={colors.onSurfaceVariant}>{s.followers} followers{s.location ? ` · ${s.location}` : ''}</T>
                 </View>
-                <Button
-                  small
-                  kind={s.following ? 'outline' : 'primary'}
-                  icon={s.following ? 'check' : 'add'}
-                  title={s.following ? 'Following' : 'Follow'}
-                  loading={follow.isPending}
-                  onPress={() => (user ? follow.mutate() : router.push('/login'))}
-                />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button
+                    small
+                    kind={s.following ? 'outline' : 'primary'}
+                    icon={s.following ? 'check' : 'add'}
+                    title={s.following ? 'Following' : 'Follow'}
+                    loading={follow.isPending}
+                    onPress={() => (user ? follow.mutate() : router.push('/login'))}
+                  />
+                  <Button
+                    small
+                    kind="outline"
+                    icon="chat"
+                    title={s.is_manufacturer ? 'Chat for bulk quote' : 'Chat'}
+                    onPress={() => startChat(s.slug, s.is_manufacturer ? { draft: "Hi, I'd like a bulk quote. Product(s) and quantity: " } : {})}
+                  />
+                </View>
                 {s.description ? <T v="bodyMd" color={colors.onSurfaceVariant}>{s.description}</T> : null}
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: space.page, gap: 8 }}>

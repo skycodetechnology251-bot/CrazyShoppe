@@ -39,6 +39,10 @@ export function hrefFor(t: Target | null | undefined): Href | null {
     }
     case 'studio':
       return '/studio';
+    case 'conversation':
+      return { pathname: '/messages/[id]', params: { id: t.value } };
+    case 'manufacturers':
+      return t.value ? { pathname: '/manufacturers', params: { category: t.value } } : '/manufacturers';
     default:
       return null;
   }

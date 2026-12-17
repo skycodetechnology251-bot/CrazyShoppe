@@ -1,7 +1,7 @@
 import { getApiUrl } from './config';
 import { toQuery } from './format';
 import type {
-  CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
+  CartItemInput, Category, Conversation, ConversationDetail, ChatMessage, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
   Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User,
 } from './types';
 
@@ -73,6 +73,8 @@ export interface ExploreParams {
   deals?: boolean;
   pickup?: boolean;
   verified?: boolean;
+  manufacturer?: boolean;
+  bulk?: boolean;
   in_stock?: boolean;
   page?: number;
   per_page?: number;
@@ -103,7 +105,10 @@ export const api = {
   products: (p: ExploreParams) => get<ProductsResponse>('/products' + toQuery({ ...p, facets: p.facets === false ? '0' : undefined })),
   product: (slug: string) => get<{ data: ProductDetail }>(`/products/${encodeURIComponent(slug)}`),
   suggest: (q: string, signal?: AbortSignal) => get<SuggestResponse>('/search/suggest' + toQuery({ q }), signal),
-  stores: (page = 1) => get<Paged<StoreCard>>('/stores' + toQuery({ page })),
+  stores: (page = 1, seller_type?: 'vendor' | 'manufacturer') => get<Paged<StoreCard>>('/stores' + toQuery({ page, seller_type })),
+  /** Manufacturers, all or those selling in a category (and its sub-categories). */
+  manufacturers: (p: { category?: string; page?: number } = {}) =>
+    get<Paged<StoreCard> & { category: Category | null }>('/manufacturers' + toQuery(p)),
   store: (slug: string, p: { sort?: string; category?: string; page?: number } = {}) =>
     get<{ data: StoreDetail; products: ProductsResponse['data']; meta: Paged<unknown>['meta'] }>(`/stores/${encodeURIComponent(slug)}` + toQuery(p)),
   follow: (slug: string) => post<{ following: boolean; followers: number }>(`/stores/${encodeURIComponent(slug)}/follow`),
@@ -129,6 +134,12 @@ export const api = {
     post<{ message: string; order: Order }>(`/orders/${encodeURIComponent(number)}/verify`, r),
   orders: (page = 1) => get<Paged<OrderSummary>>('/orders' + toQuery({ page })),
   order: (number: string) => get<{ data: Order }>(`/orders/${encodeURIComponent(number)}`),
+  conversations: () => get<Paged<Conversation> & { unread: number }>('/messages'),
+  conversation: (id: number | string) => get<{ data: ConversationDetail }>(`/messages/${encodeURIComponent(String(id))}`),
+  sendMessage: (id: number | string, body: string) => post<{ data: ChatMessage }>(`/messages/${encodeURIComponent(String(id))}`, { body }),
+  /** Opens (or reuses) the chat with a store, optionally about a product and with a first message. */
+  startChat: (storeSlug: string, d: { product_id?: number; body?: string } = {}) =>
+    post<{ data: ConversationDetail }>(`/stores/${encodeURIComponent(storeSlug)}/messages`, d),
   notifications: () => get<{ data: Notification[]; unread: number }>('/notifications'),
   readNotifications: (id?: number) => post<{ unread: number }>('/notifications/read', id ? { id } : {}),
 };

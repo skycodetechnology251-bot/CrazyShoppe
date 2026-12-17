@@ -5,6 +5,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BulkPriceTable, ManufacturerTag } from '@/components/Manufacturer';
 import { Price } from '@/components/Price';
 import { ProductRail } from '@/components/ProductCard';
 import { Sheet } from '@/components/Sheet';
@@ -12,7 +13,8 @@ import { SizeChartTable } from '@/components/SizeChart';
 import { BackBar, CartButton, HeaderIcon } from '@/components/TopBar';
 import { Button, Card, Chip, ErrorState, Icon, Loading, RatingPill, SectionHeader, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
-import { findVariant } from '@/lib/cartLogic';
+import { bulkUnitPrice, findVariant, MAX_QTY } from '@/lib/cartLogic';
+import { useStartChat } from '@/lib/chat';
 import { plainText, shortDate } from '@/lib/format';
 import { useMoney } from '@/lib/hooks';
 import type { ProductDetail, TailorCard } from '@/lib/types';
@@ -51,7 +53,11 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const [size, setSize] = useState<string | null>(firstInStock?.size ?? p.sizes[0] ?? null);
   const [color, setColor] = useState<string | null>(firstInStock?.color ?? p.colors[0]?.name ?? null);
   const [options, setOptions] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(p.options).map(([k, v]) => [k, v[0]])));
-  const [qty, setQty] = useState(1);
+  const minQty = Math.max(1, p.min_order_qty ?? 1);
+  const tiers = p.bulk_prices ?? [];
+  const isBulk = minQty > 1 || tiers.length > 0;
+  const [qty, setQty] = useState(minQty);
+  const startChat = useStartChat();
   const [slide, setSlide] = useState(0);
   const [chartOpen, setChartOpen] = useState(false);
   const [tailor, setTailor] = useState<TailorCard | null>(null);
@@ -61,8 +67,12 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const hasVariants = p.variants.length > 0;
   const variant = hasVariants ? findVariant(p.variants, size, color) : undefined;
   const stock = hasVariants ? variant?.stock ?? 0 : p.stock;
-  const price = variant?.price ?? p.price;
-  const soldOut = stock < 1;
+  const basePrice = variant?.price ?? p.price;
+  // Bulk prices apply from a quantity; the server prices the cart the same way.
+  const price = bulkUnitPrice(basePrice, p.price, tiers, qty);
+  const soldOut = stock < 1 || stock < minQty;
+  const maxQty = Math.min(MAX_QTY, Math.max(minQty, stock));
+  const askQuote = () => startChat(p.store?.slug, { product_id: p.id, draft: `Hi, I'd like a bulk quote for ${p.name}. Quantity: ` });
   const sizeAvailable = (s: string) => p.variants.some((v) => v.size === s && v.stock > 0 && (!color || !v.color || v.color === color));
   const colorAvailable = (c: string) => p.variants.some((v) => v.color === c && v.stock > 0 && (!size || !v.size || v.size === size));
 
@@ -79,6 +89,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const addToCart = (buyNow: boolean) => {
     if (hasVariants && !variant) return Alert.alert('Choose a size and colour', 'Please pick an option that is in stock.');
     if (soldOut) return;
+    if (qty < minQty) return Alert.alert('Minimum order', `${p.name} has a minimum order of ${minQty} units.`);
     add({
       product_id: p.id,
       variant_id: variant?.id ?? null,
@@ -129,9 +140,12 @@ function ProductBody({ p }: { p: ProductDetail }) {
         <View style={st.block}>
           {p.store ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Link href={{ pathname: '/store/[slug]', params: { slug: p.store.slug } }}>
-                <T v="labelMd" color={colors.primary}>{p.store.name} ›</T>
-              </Link>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                <Link href={{ pathname: '/store/[slug]', params: { slug: p.store.slug } }}>
+                  <T v="labelMd" color={colors.primary}>{p.store.name} ›</T>
+                </Link>
+                {p.store.is_manufacturer ? <ManufacturerTag small /> : null}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <RatingPill rating={p.rating} />
                 {p.reviews_count ? <T v="bodySm" color={colors.onSurfaceVariant}>{p.reviews_count} ratings</T> : null}
@@ -140,10 +154,11 @@ function ProductBody({ p }: { p: ProductDetail }) {
           ) : null}
           <T v="titleLg">{p.name}</T>
           <Price price={price} compare={p.compare_price} percent={p.discount_percent} size="lg" />
+          {price < basePrice ? <T v="bodySm" color={colors.success}>Bulk price for {qty} units (was {money(basePrice)} each)</T> : null}
           {p.compare_price && p.compare_price > price ? <T v="bodySm" color={colors.success}>You save {money(p.compare_price - price)}</T> : null}
           {p.badge ? <View style={st.badge}><T v="labelSm" color={colors.tertiary}>{p.badge}</T></View> : null}
           <T v="bodySm" color={soldOut ? colors.error : stock <= 5 ? colors.warning : colors.success}>
-            {soldOut ? 'Sold out' : stock <= 5 ? `Hurry, only ${stock} left` : 'In stock'}
+            {stock < 1 ? 'Sold out' : soldOut ? `Only ${stock} left, below the minimum order` : stock <= 5 ? `Hurry, only ${stock} left` : 'In stock'}
           </T>
         </View>
 
@@ -208,11 +223,34 @@ function ProductBody({ p }: { p: ProductDetail }) {
         <View style={[st.block, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <T v="titleSm">Quantity</T>
           <View style={st.stepper}>
-            <Pressable style={st.stepBtn} onPress={() => setQty(Math.max(1, qty - 1))} accessibilityLabel="Decrease quantity"><Icon name="remove" size={18} /></Pressable>
-            <T v="labelLg" style={{ minWidth: 28, textAlign: 'center' }}>{qty}</T>
-            <Pressable style={st.stepBtn} onPress={() => setQty(Math.min(Math.max(1, stock), qty + 1))} accessibilityLabel="Increase quantity"><Icon name="add" size={18} /></Pressable>
+            <Pressable style={st.stepBtn} onPress={() => setQty(Math.max(minQty, qty - 1))} accessibilityLabel="Decrease quantity"><Icon name="remove" size={18} /></Pressable>
+            <TextInput
+              value={String(qty)}
+              onChangeText={(t) => setQty(Math.min(maxQty, Number(t.replace(/[^0-9]/g, '')) || 0))}
+              onEndEditing={() => setQty((n) => Math.min(maxQty, Math.max(minQty, n)))}
+              keyboardType="number-pad"
+              accessibilityLabel="Quantity"
+              style={st.qtyInput}
+            />
+            <Pressable style={st.stepBtn} onPress={() => setQty(Math.min(maxQty, qty + 1))} accessibilityLabel="Increase quantity"><Icon name="add" size={18} /></Pressable>
           </View>
         </View>
+
+        {isBulk ? (
+          <View style={st.block}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon name="inventory" size={20} color={colors.success} />
+              <T v="titleSm">{p.store?.is_manufacturer ? 'Bulk order from the manufacturer' : 'Bulk order'}</T>
+            </View>
+            {minQty > 1 ? <T v="bodyMd">Minimum order: <T v="labelLg">{minQty} units</T> (sizes and colours count together)</T> : null}
+            {tiers.length ? <BulkPriceTable base={p.price} minQty={minQty} tiers={tiers} /> : null}
+            {p.store ? <Button kind="outline" small icon="request_quote" title="Chat for a bulk quote" onPress={askQuote} /> : null}
+          </View>
+        ) : p.store ? (
+          <View style={st.block}>
+            <Button kind="outline" small icon="chat" title={p.store.is_manufacturer ? 'Chat with the manufacturer' : 'Ask the seller'} onPress={() => startChat(p.store?.slug, { product_id: p.id })} />
+          </View>
+        ) : null}
 
         {p.can_try_on || p.is_bespoke ? (
           <View style={[st.block, { flexDirection: 'row', gap: 8 }]}>
@@ -369,6 +407,7 @@ const st = StyleSheet.create({
   sizeBtn: { minWidth: 52, paddingHorizontal: 12, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: colors.outlineVariant, alignItems: 'center' },
   sizeOff: { backgroundColor: colors.background, borderStyle: 'dashed' },
   stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, overflow: 'hidden' },
+  qtyInput: { minWidth: 56, textAlign: 'center', paddingVertical: 6, fontFamily: fonts.semibold, fontSize: 15, color: colors.onSurface },
   stepBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceLow },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   specRow: { flexDirection: 'row', gap: 8, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },

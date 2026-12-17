@@ -96,7 +96,7 @@ export default function Home() {
 
           {d!.makers.length ? (
             <>
-              <SectionHeader title="Top Makers" icon="storefront" />
+              <SectionHeader title="Top Makers" icon="storefront" action="Manufacturers" onAction={() => router.push('/manufacturers')} />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.page, gap: space.sm }}>
                 {d!.makers.map((m) => <MakerCard key={m.id} m={m} />)}
               </ScrollView>

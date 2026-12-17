@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { discountPercent, groupIndian, iconName, money, plainText, toQuery } from '../format.ts';
-import { addLine, count, findVariant, lineKey, setQty, toItems, type CartLine } from '../cartLogic.ts';
+import { addLine, bulkUnitPrice, count, findVariant, lineKey, setQty, toItems, type CartLine } from '../cartLogic.ts';
 
 test('money uses Indian grouping and drops whole paise', () => {
   assert.equal(groupIndian(1234567), '12,34,567');
@@ -35,7 +35,8 @@ test('cart lines merge by product, variant, options and tailor', () => {
   lines = setQty(lines, lineKey(base), 0);
   assert.equal(lines.length, 2);
   assert.deepEqual(toItems(lines)[0], { product_id: 1, variant_id: 8, qty: 1, options: { Size: 'M' }, tailor_id: null });
-  assert.equal(addLine([], { ...base, qty: 500 })[0].qty, 99);
+  assert.equal(addLine([], { ...base, qty: 500 })[0].qty, 500);
+  assert.equal(addLine([], { ...base, qty: 5_000_000 })[0].qty, 100000);
 });
 
 test('findVariant matches size and colour', () => {
@@ -43,4 +44,13 @@ test('findVariant matches size and colour', () => {
   assert.equal(findVariant(vs, 'M', 'Blue')?.id, 3);
   assert.equal(findVariant(vs, 'XL', 'Blue'), undefined);
   assert.equal(findVariant([{ id: 9, size: 'S', color: null }], 'S', null)?.id, 9);
+});
+
+test('bulkUnitPrice uses the highest tier reached', () => {
+  const tiers = [{ min_qty: 500, price: 150 }, { min_qty: 100, price: 180 }];
+  assert.equal(bulkUnitPrice(200, 200, tiers, 50), 200);
+  assert.equal(bulkUnitPrice(200, 200, tiers, 100), 180);
+  assert.equal(bulkUnitPrice(200, 200, tiers, 900), 150);
+  assert.equal(bulkUnitPrice(220, 200, tiers, 100), 198);
+  assert.equal(bulkUnitPrice(200, 200, undefined, 900), 200);
 });
