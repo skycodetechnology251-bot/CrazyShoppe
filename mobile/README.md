@@ -9,6 +9,11 @@ website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo,
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 
+## What's new in 1.0.5
+
+- The app is connected to https://crazyshoppe.com for good. The "Connect your store" screen and
+  Account → Website address are gone, so the app opens straight into the store.
+
 ## What's new in 1.0.4 (website 1.23.2)
 
 - **Sell on CrazyShoppe inside the app**: the whole seller sign-up (account, shop, GST or PAN + Aadhaar with
@@ -71,8 +76,8 @@ The website must run version 1.12.0 or newer (it adds the API). For a phone on y
 local Laravel server, use your computer's LAN address, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:8000`
 and start Laravel with `php artisan serve --host 0.0.0.0`.
 
-If the build has no real address (it is still `your-domain.com`), the app shows a **Connect your store** screen
-on first launch and remembers the address you type. It can be changed later from **Account → Website address**.
+The app is fixed to **https://crazyshoppe.com**: it opens straight into the store, with no setup screen. A build
+for another website sets `EXPO_PUBLIC_API_URL` (or `extra.apiUrl` in app.json) to that address.
 
 Everything the app uses works in Expo Go (WebView for Razorpay, image picker for try-on, secure storage for
 the sign-in token).

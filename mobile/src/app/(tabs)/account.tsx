@@ -27,7 +27,6 @@ export default function Account() {
     { icon: 'factory', label: 'Manufacturers (bulk buying)', href: '/manufacturers' },
     { icon: 'content_cut', label: 'Bespoke Studio & tailors', href: '/studio' },
     ...(user?.tailor ? [{ icon: 'content_cut', label: 'My tailor profile', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/tailor-panel`) }] : []),
-    { icon: 'language', label: 'Website address', href: '/site' },
     { icon: 'help', label: 'Help & support', onPress: () => (config?.support_email ? Linking.openURL(`mailto:${config.support_email}`) : WebBrowser.openBrowserAsync(getSiteUrl())) },
   ];
 
