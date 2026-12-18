@@ -1,4 +1,4 @@
-# Builds the CrazyShoppe Android app (release APK) and attaches it to a GitHub release.
+# Builds the CrazyShoppe Android app (release APK, plus the .aab for Google Play) and attaches them to a GitHub release.
 #
 # It runs when app files change on main, when you push a tag such as app-v1.0.0
 # (git tag app-v1.0.0 && git push origin app-v1.0.0), or from the Actions tab with "Run workflow".
@@ -76,12 +76,18 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
 
+      # Google Play takes an Android App Bundle (.aab), not an APK.
+      - name: Build release App Bundle (Google Play)
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/CrazyShoppe-$TAG.apk"
-          gh release create "$TAG" "$RUNNER_TEMP/CrazyShoppe-$TAG.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/CrazyShoppe-$TAG.aab"
+          gh release create "$TAG" "$RUNNER_TEMP/CrazyShoppe-$TAG.apk" "$RUNNER_TEMP/CrazyShoppe-$TAG.aab" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "CrazyShoppe Android $TAG" --notes "Release APK built from ${GITHUB_SHA::7}. Signed with: $SIGNED_WITH." --prerelease
 
       - name: Publish the build log on failure
