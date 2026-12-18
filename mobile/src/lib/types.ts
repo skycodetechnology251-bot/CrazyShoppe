@@ -2,6 +2,8 @@ export type Target =
   | { type: 'product' | 'category' | 'store' | 'tailor' | 'order'; value: string }
   | { type: 'explore'; value: Record<string, string | string[]> }
   | { type: 'studio'; value: null }
+  | { type: 'conversation'; value: string }
+  | { type: 'manufacturers'; value: string | null }
   | { type: 'url'; value: string };
 
 export interface User {
@@ -34,6 +36,8 @@ export interface ShopConfig {
   support_phone: string | null;
   web_url: string;
   version: string | null;
+  /** Which sign-up codes POST /auth/register needs (website 1.20+). */
+  signup_otp?: { email: boolean; sms: boolean };
 }
 
 export type PaymentMethod = 'razorpay' | 'card' | 'cod' | 'bank';
@@ -64,6 +68,8 @@ export interface Banner {
   mobile_image: string | null;
   bg_color: string;
   text_color: 'light' | 'dark';
+  /** A seller's paid VIP campaign. */
+  sponsored?: boolean;
 }
 
 export interface StoreCard {
@@ -77,6 +83,9 @@ export interface StoreCard {
   rating: number;
   followers: number;
   is_verified: boolean;
+  seller_type?: 'vendor' | 'manufacturer';
+  is_manufacturer?: boolean;
+  products_count?: number;
 }
 
 export interface StoreDetail extends StoreCard {
@@ -103,7 +112,15 @@ export interface ProductCard {
   in_stock: boolean;
   is_flash_deal: boolean;
   local_pickup: boolean;
-  store: { name: string; slug: string; is_verified: boolean } | null;
+  store: { name: string; slug: string; is_verified: boolean; is_manufacturer?: boolean } | null;
+  /** Wholesale: smallest quantity per order, and cheaper unit prices from a quantity up. */
+  min_order_qty?: number;
+  bulk_prices?: BulkTier[];
+}
+
+export interface BulkTier {
+  min_qty: number;
+  price: number;
 }
 
 export interface Variant {
@@ -158,6 +175,7 @@ export interface ProductDetail extends Omit<ProductCard, 'store'> {
   from_store: ProductCard[];
   offers: { code: string; description: string | null; min_total: number }[];
   can_review: boolean;
+  attributes?: { label: string; value: string }[];
 }
 
 export interface Paged<T> {
@@ -254,6 +272,8 @@ export interface QuoteLine {
   total: number;
   shipping: number;
   local_pickup: boolean;
+  min_order_qty?: number;
+  below_min_order?: boolean;
 }
 
 export interface Quote {
@@ -272,7 +292,7 @@ export interface Quote {
   };
   coupon: { code: string; description: string | null } | null;
   coupon_error: string | null;
-  issues: { index: number; message: string }[];
+  issues: { index: number | false | null; message: string; min_qty?: number }[];
   needs_measurements: boolean;
   pickup_available: boolean;
   payment_methods: PaymentMethod[];
@@ -326,6 +346,20 @@ export interface Order extends OrderSummary {
   items: OrderItem[];
   events: { status: string; title: string; note: string | null; at: string | null }[];
   invoice_url: string | null;
+  shipments?: Shipment[];
+}
+
+export interface Shipment {
+  store: string | null;
+  courier: string | null;
+  awb: string;
+  status: string;
+  status_label: string;
+  courier_status: string | null;
+  expected_delivery: string | null;
+  delivered_at: string | null;
+  track_url: string | null;
+  activities: { date?: string; status?: string; activity?: string; location?: string }[];
 }
 
 export interface RazorpayPayment {
@@ -350,4 +384,36 @@ export interface Notification {
   target: Target | null;
   read: boolean;
   at: string | null;
+}
+
+export interface Conversation {
+  id: number;
+  store: StoreCard;
+  product: { id: number; name: string; slug: string; image: string; price: number } | null;
+  last_message: { body: string; type: string; mine: boolean; at: string | null } | null;
+  unread: number;
+  last_message_at: string | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  type: 'text' | 'payment_link' | string;
+  body: string;
+  mine: boolean;
+  sender: string | null;
+  payment_link: {
+    title: string | null;
+    amount: number;
+    qty: number;
+    product: { id: number; slug: string; name: string; image: string } | null;
+    available: boolean;
+  } | null;
+  read: boolean;
+  at: string | null;
+}
+
+export interface OtpResponse {
+  ok: boolean;
+  message: string;
+  retry_after: number;
 }

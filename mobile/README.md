@@ -1,13 +1,20 @@
 # CrazyShoppe mobile app (React Native + Expo)
 
 The Android and iOS shopping app for the CrazyShoppe multi-vendor marketplace. It talks to the Laravel
-website's JSON API (`/api/v1`, added in website version **1.12.0**), so products, makers, banners, coupons,
+website's JSON API (`/api/v1`, added in website version **1.12.0** (1.23.1 or newer for every feature)), so products, makers, banners, coupons,
 shipping, Razorpay and tailors are all managed from the website's admin as usual.
 
 Built with Expo SDK 58, Expo Router, TanStack Query and Zustand. It uses the same yellow & sandal theme as the
 website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo, sandalwood brown buttons and links
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
+
+## What's new in 1.0.3 (website 1.23.1)
+
+- Sign-up asks for the email and/or SMS code when the website has sign-up verification switched on.
+- Chat with sellers and manufacturers (Account → Messages, or Message on a store or product), including seller payment links.
+- Manufacturers list, minimum order quantities and bulk price tables on products.
+- Live courier tracking (Shiprocket) on order pages, and "Sponsored" tags on paid banners.
 
 ## Screens
 

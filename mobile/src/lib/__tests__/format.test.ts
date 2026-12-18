@@ -35,7 +35,8 @@ test('cart lines merge by product, variant, options and tailor', () => {
   lines = setQty(lines, lineKey(base), 0);
   assert.equal(lines.length, 2);
   assert.deepEqual(toItems(lines)[0], { product_id: 1, variant_id: 8, qty: 1, options: { Size: 'M' }, tailor_id: null });
-  assert.equal(addLine([], { ...base, qty: 500 })[0].qty, 99);
+  assert.equal(addLine([], { ...base, qty: 500 })[0].qty, 500); // wholesale orders can be large
+  assert.equal(addLine([], { ...base, qty: 250000 })[0].qty, 100000);
 });
 
 test('findVariant matches size and colour', () => {

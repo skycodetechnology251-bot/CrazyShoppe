@@ -2,7 +2,7 @@ import { getApiUrl } from './config';
 import { toQuery } from './format';
 import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
-  Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User,
+  Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User, Conversation, ChatMessage, OtpResponse,
 } from './types';
 
 export class ApiError extends Error {
@@ -103,7 +103,8 @@ export const api = {
   products: (p: ExploreParams) => get<ProductsResponse>('/products' + toQuery({ ...p, facets: p.facets === false ? '0' : undefined })),
   product: (slug: string) => get<{ data: ProductDetail }>(`/products/${encodeURIComponent(slug)}`),
   suggest: (q: string, signal?: AbortSignal) => get<SuggestResponse>('/search/suggest' + toQuery({ q }), signal),
-  stores: (page = 1) => get<Paged<StoreCard>>('/stores' + toQuery({ page })),
+  stores: (page = 1, seller_type?: 'vendor' | 'manufacturer') => get<Paged<StoreCard>>('/stores' + toQuery({ page, seller_type })),
+  manufacturers: (p: { category?: string; page?: number } = {}) => get<Paged<StoreCard> & { category: Category | null }>('/manufacturers' + toQuery(p)),
   store: (slug: string, p: { sort?: string; category?: string; page?: number } = {}) =>
     get<{ data: StoreDetail; products: ProductsResponse['data']; meta: Paged<unknown>['meta'] }>(`/stores/${encodeURIComponent(slug)}` + toQuery(p)),
   follow: (slug: string) => post<{ following: boolean; followers: number }>(`/stores/${encodeURIComponent(slug)}/follow`),
@@ -116,7 +117,8 @@ export const api = {
   reviewTailor: (slug: string, rating: number, body: string) => post<{ message: string }>(`/tailors/${encodeURIComponent(slug)}/reviews`, { rating, body }),
 
   login: (email: string, password: string) => post<{ token: string; user: User }>('/auth/login', { email, password, device_name: 'CrazyShoppe app' }),
-  register: (d: { name: string; email: string; phone?: string; password: string; password_confirmation: string }) =>
+  sendOtp: (channel: 'email' | 'sms', target: string) => post<OtpResponse>('/auth/otp', { channel, target }),
+  register: (d: { name: string; email: string; phone?: string; password: string; password_confirmation: string; email_otp?: string; phone_otp?: string }) =>
     post<{ token: string; user: User }>('/auth/register', { ...d, device_name: 'CrazyShoppe app' }),
   logout: () => post<{ ok: boolean }>('/auth/logout'),
   me: () => get<{ user: User }>('/me'),
@@ -131,4 +133,10 @@ export const api = {
   order: (number: string) => get<{ data: Order }>(`/orders/${encodeURIComponent(number)}`),
   notifications: () => get<{ data: Notification[]; unread: number }>('/notifications'),
   readNotifications: (id?: number) => post<{ unread: number }>('/notifications/read', id ? { id } : {}),
+
+  conversations: () => get<Paged<Conversation> & { unread: number }>('/messages'),
+  conversation: (id: number | string) => get<{ data: Conversation & { messages: ChatMessage[] } }>(`/messages/${id}`),
+  sendMessage: (id: number | string, body: string) => post<{ data: ChatMessage }>(`/messages/${id}`, { body }),
+  startChat: (store: string, d: { product_id?: number; body?: string } = {}) =>
+    post<{ data: Conversation & { messages: ChatMessage[] } }>(`/stores/${encodeURIComponent(store)}/messages`, d),
 };

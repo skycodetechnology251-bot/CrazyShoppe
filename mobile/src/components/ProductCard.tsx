@@ -27,6 +27,7 @@ export function ProductCard({ p, width }: { p: P; width: number }) {
           ) : null}
           <T v="titleSm" numberOfLines={2} style={{ minHeight: 36 }}>{p.name}</T>
           <Price price={p.price} compare={p.compare_price} percent={p.discount_percent} size="sm" />
+          {p.min_order_qty && p.min_order_qty > 1 ? <T v="labelSm" color={colors.secondary}>Min. order {p.min_order_qty}</T> : p.bulk_prices?.length ? <T v="labelSm" color={colors.success}>Bulk prices available</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 18 }}>
             <RatingPill rating={p.rating} small />
             {p.reviews_count ? <T v="bodySm" color={colors.onSurfaceVariant}>({p.reviews_count})</T> : null}

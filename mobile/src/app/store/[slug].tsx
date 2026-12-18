@@ -2,13 +2,13 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { ProductCard, useGridWidth } from '@/components/ProductCard';
 import { BackBar, CartButton } from '@/components/TopBar';
 import { Button, Chip, Empty, ErrorState, Icon, Loading, RatingPill, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/store/auth';
-import { colors, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 
 export default function StoreScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -23,6 +23,11 @@ export default function StoreScreen() {
     queryFn: ({ pageParam }) => api.store(slug, { sort, category, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (l) => (l.meta.current_page < l.meta.last_page ? l.meta.current_page + 1 : undefined),
+  });
+  const chat = useMutation({
+    mutationFn: () => api.startChat(slug),
+    onSuccess: (r) => router.push({ pathname: '/messages/[id]', params: { id: String(r.data.id) } }),
+    onError: (e) => Alert.alert('Could not open the chat', e instanceof Error ? e.message : 'Please try again.'),
   });
   const follow = useMutation({ mutationFn: () => api.follow(slug), onSuccess: () => qc.invalidateQueries({ queryKey: ['store', slug] }) });
   const s = q.data?.pages[0]?.data;
@@ -54,14 +59,18 @@ export default function StoreScreen() {
                   <RatingPill rating={s.rating} />
                   <T v="bodySm" color={colors.onSurfaceVariant}>{s.followers} followers{s.location ? ` · ${s.location}` : ''}</T>
                 </View>
-                <Button
-                  small
-                  kind={s.following ? 'outline' : 'primary'}
-                  icon={s.following ? 'check' : 'add'}
-                  title={s.following ? 'Following' : 'Follow'}
-                  loading={follow.isPending}
-                  onPress={() => (user ? follow.mutate() : router.push('/login'))}
-                />
+                {s.is_manufacturer ? <View style={st.mfr}><Icon name="factory" size={14} color={colors.onPrimary} /><T v="labelSm" color={colors.onPrimary}>Manufacturer · bulk orders</T></View> : null}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button
+                    small
+                    kind={s.following ? 'outline' : 'primary'}
+                    icon={s.following ? 'check' : 'add'}
+                    title={s.following ? 'Following' : 'Follow'}
+                    loading={follow.isPending}
+                    onPress={() => (user ? follow.mutate() : router.push('/login'))}
+                  />
+                  <Button small kind="outline" icon="chat" title="Message" loading={chat.isPending} onPress={() => (user ? chat.mutate() : router.push({ pathname: '/login', params: { next: `/store/${slug}` } }))} />
+                </View>
                 {s.description ? <T v="bodyMd" color={colors.onSurfaceVariant}>{s.description}</T> : null}
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: space.page, gap: 8 }}>
@@ -80,5 +89,6 @@ export default function StoreScreen() {
 
 const st = StyleSheet.create({
   head: { backgroundColor: colors.surface, alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.lg, gap: 8 },
+  mfr: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.secondary, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 3 },
   logo: { marginTop: -36, width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: colors.surface, backgroundColor: colors.surfaceContainer, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

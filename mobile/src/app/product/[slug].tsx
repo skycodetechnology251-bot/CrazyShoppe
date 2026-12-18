@@ -51,7 +51,10 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const [size, setSize] = useState<string | null>(firstInStock?.size ?? p.sizes[0] ?? null);
   const [color, setColor] = useState<string | null>(firstInStock?.color ?? p.colors[0]?.name ?? null);
   const [options, setOptions] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(p.options).map(([k, v]) => [k, v[0]])));
-  const [qty, setQty] = useState(1);
+  const minQty = Math.max(1, p.min_order_qty ?? 1);
+  const tiers = p.bulk_prices ?? [];
+  const [qty, setQty] = useState(minQty);
+  const [chatting, setChatting] = useState(false);
   const [slide, setSlide] = useState(0);
   const [chartOpen, setChartOpen] = useState(false);
   const [tailor, setTailor] = useState<TailorCard | null>(null);
@@ -61,7 +64,10 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const hasVariants = p.variants.length > 0;
   const variant = hasVariants ? findVariant(p.variants, size, color) : undefined;
   const stock = hasVariants ? variant?.stock ?? 0 : p.stock;
-  const price = variant?.price ?? p.price;
+  const basePrice = variant?.price ?? p.price;
+  const tier = [...tiers].reverse().find((t) => qty >= t.min_qty);
+  // Same rule as the website: the bulk discount applies to the chosen size/colour's price too.
+  const price = tier && p.price > 0 ? Math.round(Math.min(basePrice, (basePrice * tier.price) / p.price) * 100) / 100 : basePrice;
   const soldOut = stock < 1;
   const sizeAvailable = (s: string) => p.variants.some((v) => v.size === s && v.stock > 0 && (!color || !v.color || v.color === color));
   const colorAvailable = (c: string) => p.variants.some((v) => v.color === c && v.stock > 0 && (!size || !v.size || v.size === size));
@@ -79,6 +85,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const addToCart = (buyNow: boolean) => {
     if (hasVariants && !variant) return Alert.alert('Choose a size and colour', 'Please pick an option that is in stock.');
     if (soldOut) return;
+    if (qty < minQty) return Alert.alert('Minimum order', `The minimum order for this product is ${minQty}.`);
     add({
       product_id: p.id,
       variant_id: variant?.id ?? null,
@@ -100,7 +107,21 @@ function ProductBody({ p }: { p: ProductDetail }) {
 
   const rating5 = [5, 4, 3, 2, 1].map((r) => ({ r, n: Number(p.rating_counts[r] ?? 0) }));
   const maxCount = Math.max(1, ...rating5.map((x) => x.n));
-  const specs = Object.entries(p.specs ?? {});
+  const specs = [...Object.entries(p.specs ?? {}), ...(p.attributes ?? []).map((a) => [a.label, a.value] as [string, string])];
+
+  const chat = async () => {
+    if (!p.store) return;
+    if (!user) return router.push({ pathname: '/login', params: { next: `/product/${p.slug}` } });
+    setChatting(true);
+    try {
+      const r = await api.startChat(p.store.slug, { product_id: p.id });
+      router.push({ pathname: '/messages/[id]', params: { id: String(r.data.id) } });
+    } catch (e) {
+      Alert.alert('Could not open the chat', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setChatting(false);
+    }
+  };
 
   return (
     <>
@@ -129,9 +150,12 @@ function ProductBody({ p }: { p: ProductDetail }) {
         <View style={st.block}>
           {p.store ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Link href={{ pathname: '/store/[slug]', params: { slug: p.store.slug } }}>
-                <T v="labelMd" color={colors.primary}>{p.store.name} ›</T>
-              </Link>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+                <Link href={{ pathname: '/store/[slug]', params: { slug: p.store.slug } }}>
+                  <T v="labelMd" color={colors.primary}>{p.store.name} ›</T>
+                </Link>
+                {p.store.is_manufacturer ? <View style={st.mfr}><T v="labelSm" color={colors.onPrimary}>Manufacturer</T></View> : null}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <RatingPill rating={p.rating} />
                 {p.reviews_count ? <T v="bodySm" color={colors.onSurfaceVariant}>{p.reviews_count} ratings</T> : null}
@@ -142,6 +166,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
           <Price price={price} compare={p.compare_price} percent={p.discount_percent} size="lg" />
           {p.compare_price && p.compare_price > price ? <T v="bodySm" color={colors.success}>You save {money(p.compare_price - price)}</T> : null}
           {p.badge ? <View style={st.badge}><T v="labelSm" color={colors.tertiary}>{p.badge}</T></View> : null}
+          {minQty > 1 ? <T v="labelMd" color={colors.secondary}>Minimum order: {minQty} pieces</T> : null}
           <T v="bodySm" color={soldOut ? colors.error : stock <= 5 ? colors.warning : colors.success}>
             {soldOut ? 'Sold out' : stock <= 5 ? `Hurry, only ${stock} left` : 'In stock'}
           </T>
@@ -205,14 +230,44 @@ function ProductBody({ p }: { p: ProductDetail }) {
           </View>
         ) : null}
 
+        {tiers.length ? (
+          <View style={st.block}>
+            <T v="titleSm">Bulk prices</T>
+            <View style={st.tierRow}><T v="labelMd" color={colors.onSurfaceVariant} style={{ flex: 1 }}>Quantity</T><T v="labelMd" color={colors.onSurfaceVariant}>Price per piece</T></View>
+            <View style={[st.tierRow, !tier && st.tierOn]}><T v="bodyMd" style={{ flex: 1 }}>{minQty}{tiers[0] ? `–${tiers[0].min_qty - 1}` : '+'}</T><T v="labelLg">{money(p.price)}</T></View>
+            {tiers.map((t, i) => (
+              <View key={t.min_qty} style={[st.tierRow, tier?.min_qty === t.min_qty && st.tierOn]}>
+                <T v="bodyMd" style={{ flex: 1 }}>{t.min_qty}{tiers[i + 1] ? `–${tiers[i + 1].min_qty - 1}` : '+'}</T>
+                <T v="labelLg" color={colors.success}>{money(t.price)}</T>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <View style={[st.block, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
-          <T v="titleSm">Quantity</T>
+          <View>
+            <T v="titleSm">Quantity</T>
+            {tier ? <T v="bodySm" color={colors.success}>Bulk price {money(price)} each</T> : null}
+          </View>
           <View style={st.stepper}>
-            <Pressable style={st.stepBtn} onPress={() => setQty(Math.max(1, qty - 1))} accessibilityLabel="Decrease quantity"><Icon name="remove" size={18} /></Pressable>
-            <T v="labelLg" style={{ minWidth: 28, textAlign: 'center' }}>{qty}</T>
+            <Pressable style={st.stepBtn} onPress={() => setQty(Math.max(minQty, qty - 1))} accessibilityLabel="Decrease quantity"><Icon name="remove" size={18} /></Pressable>
+            <TextInput
+              value={String(qty)}
+              onChangeText={(v) => setQty(Math.min(Math.max(1, stock), Number(v.replace(/\D+/g, '')) || 0))}
+              onBlur={() => setQty((q) => Math.min(Math.max(1, stock), Math.max(minQty, q)))}
+              keyboardType="number-pad"
+              style={st.qtyInput}
+              accessibilityLabel="Quantity"
+            />
             <Pressable style={st.stepBtn} onPress={() => setQty(Math.min(Math.max(1, stock), qty + 1))} accessibilityLabel="Increase quantity"><Icon name="add" size={18} /></Pressable>
           </View>
         </View>
+
+        {p.store ? (
+          <View style={st.block}>
+            <Button kind="outline" small icon="chat" title={p.store.is_manufacturer ? 'Ask the manufacturer' : 'Chat with the seller'} loading={chatting} onPress={chat} />
+          </View>
+        ) : null}
 
         {p.can_try_on || p.is_bespoke ? (
           <View style={[st.block, { flexDirection: 'row', gap: 8 }]}>
@@ -370,6 +425,10 @@ const st = StyleSheet.create({
   sizeOff: { backgroundColor: colors.background, borderStyle: 'dashed' },
   stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, overflow: 'hidden' },
   stepBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceLow },
+  qtyInput: { minWidth: 48, height: 36, textAlign: 'center', fontFamily: fonts.semibold, fontSize: 15, color: colors.onSurface, paddingHorizontal: 4 },
+  tierRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.sm },
+  tierOn: { backgroundColor: colors.successContainer },
+  mfr: { backgroundColor: colors.secondary, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   specRow: { flexDirection: 'row', gap: 8, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.surfaceContainer, overflow: 'hidden' },

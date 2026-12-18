@@ -1,8 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, T } from '@/components/ui';
+import { api } from '@/lib/api';
 import { getSiteUrl } from '@/lib/config';
 import { useShopConfig } from '@/lib/hooks';
 import { useAuth } from '@/store/auth';
@@ -14,11 +16,14 @@ export default function Account() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useAuth();
   const { data: config } = useShopConfig();
+  const chats = useQuery({ queryKey: ['conversations'], queryFn: api.conversations, enabled: !!user, staleTime: 30_000 });
 
   const items: { icon: string; label: string; href?: Href; onPress?: () => void; badge?: number }[] = [
     { icon: 'receipt_long', label: 'My Orders', href: '/orders' },
     { icon: 'notifications', label: 'Notifications', href: '/notifications', badge: user?.unread_notifications },
+    ...(user ? [{ icon: 'chat', label: 'Messages', href: '/messages' as Href, badge: chats.data?.unread }] : []),
     { icon: 'location_on', label: 'Addresses & profile', href: '/profile' },
+    { icon: 'factory', label: 'Manufacturers (bulk buying)', href: '/manufacturers' },
     { icon: 'content_cut', label: 'Bespoke Studio & tailors', href: '/studio' },
     { icon: 'storefront', label: 'Sell on CrazyShoppe', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/sell`) },
     { icon: 'language', label: 'Website address', href: '/site' },

@@ -20,7 +20,10 @@ export function lineKey(l: Pick<CartLine, 'product_id' | 'variant_id' | 'options
   return `${l.product_id}|${l.variant_id ?? 0}|${l.tailor_id ?? 0}|${opts}`;
 }
 
-export function addLine(lines: CartLine[], line: CartLine, max = 99): CartLine[] {
+/** Highest quantity of one line (wholesale orders can be large). */
+export const MAX_QTY = 100000;
+
+export function addLine(lines: CartLine[], line: CartLine, max = MAX_QTY): CartLine[] {
   const key = lineKey(line);
   const i = lines.findIndex((l) => lineKey(l) === key);
   if (i === -1) return [...lines, { ...line, qty: Math.min(Math.max(1, line.qty), max) }];
@@ -29,7 +32,7 @@ export function addLine(lines: CartLine[], line: CartLine, max = 99): CartLine[]
 
 export function setQty(lines: CartLine[], key: string, qty: number): CartLine[] {
   if (qty < 1) return lines.filter((l) => lineKey(l) !== key);
-  return lines.map((l) => (lineKey(l) === key ? { ...l, qty: Math.min(qty, 99) } : l));
+  return lines.map((l) => (lineKey(l) === key ? { ...l, qty: Math.min(qty, MAX_QTY) } : l));
 }
 
 export function count(lines: CartLine[]): number {

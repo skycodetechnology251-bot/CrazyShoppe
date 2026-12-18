@@ -13,9 +13,9 @@ export function Icon({ name, size = 22, color = colors.onSurface, style }: { nam
   return <MaterialIcons name={known} size={size} color={color as string} style={style} />;
 }
 
-export function T({ v = 'bodyMd', color = colors.onSurface, style, children, numberOfLines }: { v?: keyof typeof type; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number }) {
+export function T({ v = 'bodyMd', color = colors.onSurface, style, children, numberOfLines, selectable }: { v?: keyof typeof type; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number; selectable?: boolean }) {
   return (
-    <Text numberOfLines={numberOfLines} style={[type[v], { color }, style]}>
+    <Text numberOfLines={numberOfLines} selectable={selectable} style={[type[v], { color }, style]}>
       {children}
     </Text>
   );

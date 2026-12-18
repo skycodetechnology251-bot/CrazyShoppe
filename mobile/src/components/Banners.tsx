@@ -42,6 +42,7 @@ export function BannerView({ b, width, height, onOpen }: { b: Banner; width: num
           {b.layout !== 'image' ? <View style={{ flex: 1, padding: space.lg, justifyContent: 'center' }}>{text}</View> : null}
         </>
       )}
+      {b.sponsored ? <View style={st.sponsored}><T v="labelSm" color="#FFFFFF">Sponsored</T></View> : null}
     </Pressable>
   );
 }
@@ -69,7 +70,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
         ref={ref}
         horizontal
         data={banners}
-        keyExtractor={(b) => String(b.id)}
+        keyExtractor={(b, i) => `${b.id ?? 'ad'}-${i}`}
         showsHorizontalScrollIndicator={false}
         snapToInterval={width + space.sm}
         decelerationRate="fast"
@@ -79,7 +80,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       />
       {banners.length > 1 ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-          {banners.map((b, i) => <View key={b.id} style={[st.dot, i === index && st.dotActive]} />)}
+          {banners.map((b, i) => <View key={`${b.id ?? 'ad'}-${i}`} style={[st.dot, i === index && st.dotActive]} />)}
         </View>
       ) : null}
     </View>
@@ -95,7 +96,7 @@ export function PromoTiles({ banners }: { banners: Banner[] }) {
     <FlatList
       horizontal
       data={banners}
-      keyExtractor={(b) => String(b.id)}
+      keyExtractor={(b, i) => `${b.id ?? 'ad'}-${i}`}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: space.page, gap: space.sm }}
       renderItem={({ item }) => <BannerView b={item} width={w} height={Math.round(w * 0.55)} />}
@@ -105,6 +106,7 @@ export function PromoTiles({ banners }: { banners: Banner[] }) {
 
 const st = StyleSheet.create({
   banner: { borderRadius: radius.lg, overflow: 'hidden' },
+  sponsored: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   badge: { alignSelf: 'flex-start', backgroundColor: colors.gold, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   code: { alignSelf: 'flex-start', borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)', borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   cta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 6, marginTop: 4 },

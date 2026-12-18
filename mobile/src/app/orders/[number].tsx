@@ -70,6 +70,39 @@ export default function OrderScreen() {
             ))}
           </Card>
 
+          {o.shipments?.length ? (
+            <Card style={{ gap: 12 }}>
+              <T v="titleMd">Tracking</T>
+              {o.shipments.map((sh) => (
+                <View key={sh.awb} style={st.shipment}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Icon name="local_shipping" color={colors.primary} />
+                    <View style={{ flex: 1 }}>
+                      <T v="labelLg">{sh.courier || 'Courier'}{sh.store ? ` · ${sh.store}` : ''}</T>
+                      <T v="bodySm" color={colors.onSurfaceVariant} selectable>AWB {sh.awb}</T>
+                    </View>
+                    <T v="labelMd" color={sh.delivered_at ? colors.success : colors.secondary}>{sh.status_label}</T>
+                  </View>
+                  {sh.delivered_at ? (
+                    <T v="bodySm" color={colors.success}>Delivered {shortDate(sh.delivered_at)}</T>
+                  ) : sh.expected_delivery ? (
+                    <T v="bodySm" color={colors.onSurfaceVariant}>Expected by {shortDate(sh.expected_delivery)}</T>
+                  ) : null}
+                  {sh.activities.slice(0, 4).map((a, i) => (
+                    <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
+                      <Icon name="radio_button_checked" size={14} color={i === 0 ? colors.primary : colors.outline} />
+                      <View style={{ flex: 1 }}>
+                        <T v="bodySm">{a.activity || a.status}</T>
+                        <T v="bodySm" color={colors.outline}>{[a.location, a.date].filter(Boolean).join(' · ')}</T>
+                      </View>
+                    </View>
+                  ))}
+                  {sh.track_url ? <Button kind="outline" small icon="open_in_new" title="Track parcel" onPress={() => WebBrowser.openBrowserAsync(sh.track_url!)} /> : null}
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
           <Card style={{ gap: 12 }}>
             <T v="titleMd">Items</T>
             {o.items.map((it) => (
@@ -128,6 +161,7 @@ function Row({ label, value, bold }: { label: string; value: string; bold?: bool
 }
 
 const st = StyleSheet.create({
+  shipment: { gap: 8, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surfaceLow },
   success: { alignItems: 'center', gap: 6, backgroundColor: colors.successContainer, borderRadius: radius.lg, padding: space.lg },
   bar: { flex: 1, height: 3 },
   node: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

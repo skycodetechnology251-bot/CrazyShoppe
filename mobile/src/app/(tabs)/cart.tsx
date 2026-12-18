@@ -49,6 +49,13 @@ export default function Cart() {
               </Card>
             ) : null}
 
+            {q?.issues.filter((x) => typeof x.index !== 'number' || x.index < 0).map((x) => (
+              <Card key={x.message} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', borderColor: colors.error }}>
+                <Icon name="error_outline" size={18} color={colors.error} />
+                <T v="bodySm" color={colors.error} style={{ flex: 1 }}>{x.message}</T>
+              </Card>
+            ))}
+
             {lines.map((l, i) => {
               const s = serverLine(i);
               const issue = q?.issues.find((x) => x.index === i);
@@ -67,6 +74,7 @@ export default function Cart() {
                       ) : null}
                       <Price price={s?.price ?? l.price} compare={l.compare_price} size="md" />
                       {s ? <T v="bodySm" color={s.shipping ? colors.onSurfaceVariant : colors.success}>{s.shipping ? `Delivery ${money(s.shipping)}` : 'Free delivery'}</T> : null}
+                      {s?.min_order_qty && s.min_order_qty > 1 && !issue ? <T v="bodySm" color={colors.onSurfaceVariant}>Minimum order {s.min_order_qty}</T> : null}
                       {issue ? <T v="bodySm" color={colors.error}>{issue.message}</T> : null}
                     </View>
                   </View>
