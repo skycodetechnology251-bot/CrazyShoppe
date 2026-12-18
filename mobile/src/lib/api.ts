@@ -1,9 +1,53 @@
+import { Platform } from 'react-native';
 import { getApiUrl } from './config';
 import { toQuery } from './format';
 import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
   Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User, Conversation, ChatMessage, OtpResponse,
+  SellerSetup, SellerStatus, GstLookup, SellerDashboard, SellerProductRow, SellerProductDetail, SellerSalesStats, ProductFormMeta, SellerOrderRow, SellerOrderDetail,
+  Courier, Earnings, SellerConversation, TailorSetup, TailorStatus,
 } from './types';
+
+/** A picked photo or document to upload. */
+export interface PickedFile {
+  uri: string;
+  name: string;
+  mimeType?: string | null;
+  size?: number | null;
+}
+
+export function isFile(v: unknown): v is PickedFile {
+  return !!v && typeof v === 'object' && typeof (v as PickedFile).uri === 'string' && typeof (v as PickedFile).name === 'string';
+}
+
+/** Builds multipart form data with PHP-style names (a[0][b]) from plain values, arrays, objects and picked files. */
+export async function toFormData(values: Record<string, unknown>): Promise<FormData> {
+  const fd = new FormData();
+  const add = async (key: string, v: unknown): Promise<void> => {
+    if (v === undefined || v === null) return;
+    if (isFile(v)) {
+      const type = v.mimeType || (v.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+      if (Platform.OS === 'web') {
+        const blob = await (await fetch(v.uri)).blob();
+        fd.append(key, blob, v.name);
+      } else {
+        fd.append(key, { uri: v.uri, name: v.name, type } as unknown as Blob);
+      }
+      return;
+    }
+    if (Array.isArray(v)) {
+      for (let i = 0; i < v.length; i++) await add(`${key}[${i}]`, v[i]);
+      return;
+    }
+    if (typeof v === 'object') {
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) await add(`${key}[${k}]`, x);
+      return;
+    }
+    fd.append(key, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+  };
+  for (const [k, v] of Object.entries(values)) await add(k, v);
+  return fd;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -31,11 +75,12 @@ export function setUnauthorizedHandler(fn: () => void) {
 
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try {
-    res = await fetch(getApiUrl() + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal });
+    res = await fetch(getApiUrl() + path, { method, headers, body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body), signal });
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e;
     throw new ApiError(0, 'No connection. Check your internet and try again.');
@@ -58,6 +103,10 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 const get = <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal);
 const post = <T>(path: string, body: unknown = {}) => request<T>('POST', path, body);
 const put = <T>(path: string, body: unknown) => request<T>('PUT', path, body);
+const del = <T>(path: string) => request<T>('DELETE', path);
+/** Multipart POST, for forms with photos or documents. */
+const upload = async <T>(path: string, values: Record<string, unknown>) => request<T>('POST', path, await toFormData(values));
+const enc = encodeURIComponent;
 
 export interface ExploreParams {
   q?: string;
@@ -139,4 +188,44 @@ export const api = {
   sendMessage: (id: number | string, body: string) => post<{ data: ChatMessage }>(`/messages/${id}`, { body }),
   startChat: (store: string, d: { product_id?: number; body?: string } = {}) =>
     post<{ data: Conversation & { messages: ChatMessage[] } }>(`/stores/${encodeURIComponent(store)}/messages`, d),
+
+  pushRegister: (token: string, platform: string) => post<{ ok: boolean; enabled: boolean }>('/push/register', { token, platform, device_name: 'CrazyShoppe app' }),
+  pushUnregister: (token: string) => post<{ ok: boolean }>('/push/unregister', { token }),
+
+  // Selling on CrazyShoppe: sign-up (guests create their account here too) and the seller panel.
+  sellerSetup: () => get<SellerSetup>('/seller/setup'),
+  sellerRegister: (values: Record<string, unknown>) => upload<{ token?: string; user: User; seller: SellerStatus }>('/seller/register', { ...values, device_name: 'CrazyShoppe app' }),
+  sellerStatus: () => get<{ seller: SellerStatus }>('/seller/status'),
+  sellerOnboarding: (step: 1 | 2 | 3, values: Record<string, unknown>) => upload<{ seller: SellerStatus }>(`/seller/onboarding/${step}`, values),
+  gstLookup: (gstin: string) => post<GstLookup>('/seller/gst-lookup', { gstin }),
+  sellerVerification: (values: Record<string, unknown>) => upload<{ seller: SellerStatus; message: string }>('/seller/verification', values),
+  sellerBank: (values: Record<string, unknown>) => upload<{ seller: SellerStatus; message: string }>('/seller/bank', values),
+  sellerDashboard: (range = 30) => get<SellerDashboard>('/seller/dashboard' + toQuery({ range })),
+  sellerProducts: (p: { q?: string; status?: string; stock?: string; page?: number } = {}) =>
+    get<Paged<SellerProductRow> & { stats: SellerSalesStats }>('/seller/products' + toQuery(p)),
+  sellerProductForm: () => get<ProductFormMeta>('/seller/products/form'),
+  sellerProduct: (id: number | string) => get<{ data: SellerProductDetail }>(`/seller/products/${id}`),
+  sellerSaveProduct: (id: number | null, values: Record<string, unknown>) =>
+    upload<{ data: SellerProductDetail; message: string }>(id ? `/seller/products/${id}` : '/seller/products', values),
+  sellerDeleteProduct: (id: number) => del<{ ok: boolean; message: string }>(`/seller/products/${id}`),
+  sellerStock: (id: number, d: { add?: number; stock?: number; low_stock_threshold?: number; variants?: { id: number; stock: number }[] }) =>
+    post<{ data: SellerProductDetail; message: string }>(`/seller/products/${id}/stock`, d),
+  sellerOrders: (p: { status?: string; q?: string; page?: number } = {}) => get<Paged<SellerOrderRow> & { counts: Record<string, number> }>('/seller/orders' + toQuery(p)),
+  sellerOrder: (number: string) => get<{ data: SellerOrderDetail }>(`/seller/orders/${enc(number)}`),
+  sellerOrderStatus: (number: string, d: { status: string; carrier?: string; tracking_number?: string }) =>
+    post<{ data: SellerOrderDetail; message: string }>(`/seller/orders/${enc(number)}/status`, d),
+  sellerShipment: (number: string, action: 'book' | 'courier' | 'pickup' | 'refresh' | 'cancel', d: Record<string, unknown> = {}) =>
+    post<{ data: SellerOrderDetail; message: string }>(`/seller/orders/${enc(number)}/shipment/${action}`, d),
+  sellerCouriers: (number: string) => get<{ data: Courier[] }>(`/seller/orders/${enc(number)}/shipment/couriers`),
+  sellerLabel: (number: string) => get<{ url: string }>(`/seller/orders/${enc(number)}/shipment/label`),
+  sellerEarnings: () => get<Earnings>('/seller/earnings'),
+  sellerPayout: () => post<{ ok: boolean; message: string }>('/seller/payouts'),
+  sellerInbox: () => get<{ data: SellerConversation[] }>('/seller/inbox'),
+  sellerConversation: (id: number | string) =>
+    get<{ data: SellerConversation & { messages: ChatMessage[]; products: { id: number; name: string; price: number; stock: number; image: string | null; min_order_qty: number }[] } }>(`/seller/inbox/${id}`),
+  sellerReply: (id: number | string, body: string) => post<{ data: ChatMessage }>(`/seller/inbox/${id}`, { body }),
+  sellerPaymentLink: (id: number | string, d: { product_id: number; qty?: number; note?: string }) => post<{ data: ChatMessage; message: string }>(`/seller/inbox/${id}/payment-link`, d),
+
+  tailorSetup: () => get<TailorSetup>('/tailor/setup'),
+  tailorRegister: (values: Record<string, unknown>) => upload<{ token?: string; user: User; tailor: TailorStatus; message: string }>('/tailor/register', { ...values, device_name: 'CrazyShoppe app' }),
 };

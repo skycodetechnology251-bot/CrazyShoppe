@@ -4,6 +4,9 @@ export type Target =
   | { type: 'studio'; value: null }
   | { type: 'conversation'; value: string }
   | { type: 'manufacturers'; value: string | null }
+  | { type: 'seller_order' | 'seller_chat'; value: string }
+  | { type: 'seller'; value: string | null }
+  | { type: 'notifications'; value: null }
   | { type: 'url'; value: string };
 
 export interface User {
@@ -20,6 +23,8 @@ export interface User {
   country: string | null;
   unread_notifications?: number;
   orders_count?: number;
+  seller?: { name: string; status: string | null; onboarding_step: number; ready: boolean } | null;
+  tailor?: { shop_name: string; status: string } | null;
 }
 
 export interface ShopConfig {
@@ -417,3 +422,221 @@ export interface OtpResponse {
   message: string;
   retry_after: number;
 }
+
+/* ---------- Selling on CrazyShoppe ---------- */
+
+export interface Plan {
+  id: number;
+  name: string;
+  tagline: string | null;
+  price_monthly: number;
+  price_yearly: number;
+  commission_rate: number | null;
+  product_limit: number | null;
+  features: string[];
+  is_popular: boolean;
+}
+
+export interface SellerSetup {
+  seller_types: { key: 'vendor' | 'manufacturer'; label: string }[];
+  business_types: string[];
+  category_focus: string[];
+  plans: Plan[];
+  gst_lookup: boolean;
+  payout_hold_days: number;
+  auto_approve: boolean;
+  signup_otp: { email: boolean; sms: boolean };
+  documents: { types: string; max_mb: number };
+}
+
+export interface BankStatus {
+  complete: boolean;
+  missing: ('bank' | 'passbook' | 'kyc')[];
+  bank_name: string | null;
+  account_holder: string | null;
+  holder_locked: boolean;
+  account_last4: string | null;
+  ifsc: string | null;
+}
+
+export interface SellerStatus {
+  id: number;
+  name: string;
+  slug: string;
+  logo: string | null;
+  location: string | null;
+  tagline: string | null;
+  description: string | null;
+  category_focus: string | null;
+  seller_type: 'vendor' | 'manufacturer';
+  status: 'pending' | 'approved' | 'rejected' | 'suspended' | null;
+  onboarding_step: number;
+  next_step: number | null;
+  ready: boolean;
+  approved: boolean;
+  name_locked: boolean;
+  kyc_type: 'gst' | 'pan' | null;
+  kyc_label: string | null;
+  kyc_editable: boolean;
+  kyc_note: string | null;
+  gstin: string | null;
+  business_type: string | null;
+  legal_name: string | null;
+  pan_name: string | null;
+  business_address: string | null;
+  documents: { key: string; label: string; sent: boolean }[];
+  bank: BankStatus;
+  plan: Plan | null;
+  plan_expires_at: string | null;
+  web_url: string | null;
+}
+
+export interface GstLookup {
+  ok: boolean;
+  verified: boolean;
+  message: string;
+  gstin: string;
+  state: string | null;
+  legal_name: string | null;
+  trade_name: string | null;
+  address: string | null;
+  status: string | null;
+  shop_name: string | null;
+}
+
+export interface SellerProductRow {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string | null;
+  image: string | null;
+  price: number;
+  compare_price: number | null;
+  stock: number;
+  low_stock_threshold: number;
+  low_stock: boolean;
+  status: 'active' | 'draft' | 'pending' | 'rejected' | string;
+  category: string | null;
+  units_sold: number;
+  has_variants: boolean | null;
+  rating: number;
+  updated_at: string | null;
+}
+
+export interface SellerVariant { id?: number | null; size: string | null; color: string | null; color_hex: string | null; sku: string | null; price: number | null; stock: number }
+
+export interface SellerProductDetail extends SellerProductRow {
+  category_id: number | null;
+  size_chart_id: number | null;
+  description: string | null;
+  shipping_type: 'default' | 'free' | 'fixed';
+  shipping_charge: number;
+  shipping_charge_extra: number | null;
+  shipping_note: string | null;
+  local_pickup: boolean;
+  gallery: { path: string; url: string }[];
+  options: { name: string; values: string }[];
+  specs: { title: string; value: string }[];
+  attributes: Record<string, string | number | boolean>;
+  min_order_qty: number | null;
+  bulk_prices: { min_qty: number; price: number }[];
+  variants: SellerVariant[];
+  web_url: string | null;
+}
+
+export interface CategoryField { key: string; label: string; type: 'text' | 'number' | 'select' | 'yesno' | string; options: string[]; unit: string | null; required: boolean }
+
+export interface ProductFormMeta {
+  categories: { id: number; name: string; fields: CategoryField[]; variants: 'size_color' | 'size' | 'color' | 'none'; apparel: boolean }[];
+  size_charts: { id: number; name: string }[];
+  size_presets: Record<string, string>;
+  product_limit: number | null;
+  products_count: number;
+  auto_approve: boolean;
+}
+
+export interface SellerSalesStats { units_sold: number; products_sold: number; listings: number; sold_out: number; low_stock: number }
+
+export interface SellerOrderRow {
+  number: string;
+  customer_name: string;
+  status: string;
+  payment_status: string;
+  payment_method: string;
+  channel: string | null;
+  total: number;
+  earning: number;
+  items_count: number;
+  first_image: string | null;
+  first_name: string | null;
+  placed_at: string | null;
+}
+
+export interface SellerShipment {
+  status: string;
+  status_label: string;
+  courier: string | null;
+  awb: string | null;
+  courier_status: string | null;
+  expected_delivery: string | null;
+  delivered_at: string | null;
+  track_url: string | null;
+  has_label: boolean;
+  pickup_requested: boolean;
+  error: string | null;
+  activities: { date?: string; status?: string; activity?: string; location?: string }[];
+}
+
+export interface SellerOrderDetail extends SellerOrderRow {
+  email: string | null;
+  phone: string | null;
+  delivery_method: string | null;
+  address: string | null;
+  city: string | null;
+  postcode: string | null;
+  country: string | null;
+  notes: string | null;
+  commission: number;
+  items: (OrderItem & { earning: number })[];
+  events: { status: string; title: string; note: string | null; at: string | null }[];
+  next_statuses: string[];
+  shiprocket: boolean;
+  package: { weight: number; length: number; breadth: number; height: number };
+  shipment: SellerShipment | null;
+}
+
+export interface Courier { courier_company_id?: number; id?: number; courier_name?: string; name?: string; rate?: number; freight_charge?: number; etd?: string; estimated_delivery_days?: string | number; rating?: number; recommended?: boolean }
+
+export interface SellerDashboard {
+  seller: SellerStatus;
+  range: number;
+  stats: SellerSalesStats & { gross: number; growth: number | null; net: number; orders: number; to_ship: number; urgent: number; balance: number; commission_rate: number; unread_messages: number };
+  chart: { label: string; gross: number; net: number }[];
+  low_stock: SellerProductRow[];
+  recent_orders: SellerOrderRow[];
+}
+
+export interface Earnings {
+  balance: number;
+  pending: number;
+  waiting: number;
+  next_payout_on: string | null;
+  hold_days: number;
+  commission: number;
+  paid_total: number;
+  bank: BankStatus;
+  payouts: { id: number; amount: number; status: string; reference: string | null; note: string | null; requested_at: string | null; paid_at: string | null }[];
+  items: { order: string | null; name: string; quantity: number; total: number; commission: number; earning: number; status: string; at: string | null }[];
+}
+
+export interface SellerConversation {
+  id: number;
+  customer: { name: string; initials: string; avatar: string | null } | null;
+  product: { id: number; name: string; slug: string; image: string | null; price: number } | null;
+  last_message: { body: string; type: string; mine: boolean; at: string | null } | null;
+  unread: number;
+  last_message_at: string | null;
+}
+
+export interface TailorSetup { specialities: string[]; signup_otp: { email: boolean; sms: boolean } }
+export interface TailorStatus { shop_name: string; slug: string; status: string; approved: boolean; web_url: string }

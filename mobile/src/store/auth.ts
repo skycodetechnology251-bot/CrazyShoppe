@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, setToken, setUnauthorizedHandler } from '@/lib/api';
+import { relinkPush } from '@/lib/push';
 import type { User } from '@/lib/types';
 import { secure } from './storage';
 
@@ -36,6 +37,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     setToken(token);
     await secure.set(KEY, token);
     set({ user });
+    relinkPush();
   },
   signOut: async () => {
     try {
@@ -46,6 +48,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     setToken(null);
     await secure.remove(KEY);
     set({ user: null });
+    relinkPush();
   },
   refresh: async () => {
     if (!get().user) return;

@@ -43,6 +43,14 @@ export function hrefFor(t: Target | null | undefined): Href | null {
       return { pathname: '/messages/[id]', params: { id: t.value } };
     case 'manufacturers':
       return { pathname: '/manufacturers', params: t.value ? { category: t.value } : {} };
+    case 'seller_order':
+      return { pathname: '/seller/orders/[number]', params: { number: t.value } };
+    case 'seller_chat':
+      return { pathname: '/seller/inbox/[id]', params: { id: t.value } };
+    case 'seller':
+      return t.value === 'products' ? '/seller/products' : t.value === 'orders' ? '/seller/orders' : t.value === 'earnings' ? '/seller/earnings' : t.value === 'inbox' ? '/seller/inbox' : t.value === 'verification' ? '/seller/verification' : '/seller';
+    case 'notifications':
+      return '/notifications';
     default:
       return null;
   }

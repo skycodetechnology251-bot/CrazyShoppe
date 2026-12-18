@@ -1,13 +1,24 @@
 # CrazyShoppe mobile app (React Native + Expo)
 
 The Android and iOS shopping app for the CrazyShoppe multi-vendor marketplace. It talks to the Laravel
-website's JSON API (`/api/v1`, added in website version **1.12.0** (1.23.1 or newer for every feature)), so products, makers, banners, coupons,
+website's JSON API (`/api/v1`, added in website version **1.12.0** (1.23.2 or newer for every feature)), so products, makers, banners, coupons,
 shipping, Razorpay and tailors are all managed from the website's admin as usual.
 
 Built with Expo SDK 58, Expo Router, TanStack Query and Zustand. It uses the same yellow & sandal theme as the
 website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo, sandalwood brown buttons and links
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
+
+## What's new in 1.0.4 (website 1.23.2)
+
+- **Sell on CrazyShoppe inside the app**: the whole seller sign-up (account, shop, GST or PAN + Aadhaar with
+  document photos, plan, bank account with passbook and ID cards) with no website redirect. "Register as a seller"
+  is highlighted on the Account, Sign in and Create account screens. "Join as a tailor" works in the app too.
+- **Seller panel** (Account → Seller panel): dashboard with sales chart, products with photos, sizes/colours,
+  bulk prices and quick stock +/−, orders (accept, ship with your own courier or book Shiprocket, label, pickup,
+  tracking), earnings and payout requests, bank details, verification, and chats with shoppers including payment links.
+- **Push notifications** for orders, shipping, chat replies, payouts and offers. Tapping one opens the right
+  screen. See "Push notifications" below for the Firebase setup.
 
 ## What's new in 1.0.3 (website 1.23.1)
 
@@ -33,6 +44,17 @@ All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 | Pay | Razorpay Checkout inside the app (UPI apps open outside), verified by the server; Route splits to vendors happen on the server |
 | Orders / Order | Order list, status tracker, timeline, items with tailor stage and tracking, totals, pay-now for unpaid online orders |
 | Account | Sign in / register, profile and address, notifications, sign out |
+
+## Push notifications (Firebase)
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project and add an Android app with
+   package name `com.crazyshoppe.app`.
+2. Download `google-services.json` and put it in this `mobile/` folder. `app.config.js` adds it to the build when
+   the file is there (it only holds public app settings, which ship inside every APK anyway).
+3. In Firebase → Project settings → Service accounts, generate a private key and upload that JSON file on the
+   website in **Admin → Push Notifications**. Keep this file secret; never commit it.
+
+Without `google-services.json` the app works normally and simply does not register for push.
 
 ## Run it
 

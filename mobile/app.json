@@ -2,7 +2,7 @@
   "expo": {
     "name": "CrazyShoppe",
     "slug": "crazyshoppe",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,8 +10,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.crazyshoppe.app",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Choose a photo of yourself to try clothes on.",
-        "NSCameraUsageDescription": "Take a photo of yourself to try clothes on."
+        "NSPhotoLibraryUsageDescription": "Choose photos for try-on, your products, your shop and your seller documents.",
+        "NSCameraUsageDescription": "Take photos for try-on, your products and your seller documents."
       }
     },
     "android": {
@@ -23,7 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.crazyshoppe.app",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -44,11 +44,20 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo of yourself to try clothes on.",
-          "cameraPermission": "Take a photo of yourself to try clothes on."
+          "photosPermission": "Choose photos for try-on, your products, your shop and your seller documents.",
+          "cameraPermission": "Take photos for try-on, your products and your seller documents."
         }
       ],
       "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#F9BD00",
+          "defaultChannel": "default"
+        }
+      ],
+      "expo-document-picker",
       "./plugins/withReleaseSigning"
     ],
     "scheme": "crazyshoppe",

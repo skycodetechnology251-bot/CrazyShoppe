@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Icon, T } from '@/components/ui';
+import { SellerInvite } from '@/components/SellerInvite';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/store/auth';
 import { colors, space } from '@/theme';
@@ -21,7 +22,9 @@ export default function Login() {
     onSuccess: async (r) => {
       await signIn(r.token, r.user);
       await useAuth.getState().refresh();
+      const u = useAuth.getState().user;
       if (next) router.replace(next as Href);
+      else if (u?.seller) router.replace(u.seller.ready ? '/seller' : '/sell');
       else if (router.canGoBack()) router.back();
       else router.replace('/');
     },
@@ -47,6 +50,7 @@ export default function Login() {
           <T v="bodyMd">New to CrazyShoppe?</T>
           <Link replace href={{ pathname: '/register', params: next ? { next } : {} }}><T v="labelLg" color={colors.primary}>Create an account</T></Link>
         </View>
+        <SellerInvite replace signIn />
       </ScrollView>
     </KeyboardAvoidingView>
   );

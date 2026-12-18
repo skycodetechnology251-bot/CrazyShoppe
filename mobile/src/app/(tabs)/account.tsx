@@ -3,6 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SellerInvite } from '@/components/SellerInvite';
 import { Button, Icon, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { getSiteUrl } from '@/lib/config';
@@ -25,7 +26,7 @@ export default function Account() {
     { icon: 'location_on', label: 'Addresses & profile', href: '/profile' },
     { icon: 'factory', label: 'Manufacturers (bulk buying)', href: '/manufacturers' },
     { icon: 'content_cut', label: 'Bespoke Studio & tailors', href: '/studio' },
-    { icon: 'storefront', label: 'Sell on CrazyShoppe', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/sell`) },
+    ...(user?.tailor ? [{ icon: 'content_cut', label: 'My tailor profile', onPress: () => WebBrowser.openBrowserAsync(`${getSiteUrl()}/tailor-panel`) }] : []),
     { icon: 'language', label: 'Website address', href: '/site' },
     { icon: 'help', label: 'Help & support', onPress: () => (config?.support_email ? Linking.openURL(`mailto:${config.support_email}`) : WebBrowser.openBrowserAsync(getSiteUrl())) },
   ];
@@ -53,6 +54,20 @@ export default function Account() {
         )}
       </View>
       <ScrollView contentContainerStyle={{ padding: space.page, gap: space.sm }}>
+        {user?.seller ? (
+          <Pressable style={st.seller} onPress={() => router.push(user.seller!.ready ? '/seller' : '/sell')}>
+            <View style={st.sellerIcon}><Icon name="storefront" size={26} color={colors.onPrimary} /></View>
+            <View style={{ flex: 1 }}>
+              <T v="titleLg" color={colors.onHeader}>{user.seller.ready ? 'Seller panel' : 'Finish opening your shop'}</T>
+              <T v="bodyMd" color={colors.onHeaderMuted} numberOfLines={2}>
+                {user.seller.ready ? `${user.seller.name}: orders, products, stock and payouts` : `Step ${user.seller.onboarding_step} of 3 for ${user.seller.name}`}
+              </T>
+            </View>
+            <Icon name="chevron_right" color={colors.onHeader} />
+          </Pressable>
+        ) : user?.tailor || user?.role === 'admin' ? null : (
+          <SellerInvite compact />
+        )}
         {user ? (
           <View style={{ flexDirection: 'row', gap: space.sm }}>
             <Quick icon="inventory_2" label="Orders" onPress={() => router.push('/orders')} />
@@ -109,5 +124,7 @@ const st = StyleSheet.create({
   list: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
   badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  seller: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.header, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: colors.gold },
+  sellerIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   quick: { flex: 1, alignItems: 'center', gap: 4, backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.outlineVariant },
 });

@@ -1,58 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
 import { Link, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { CodeRow, useOtp } from '@/components/FormBits';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Field, Icon, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { SellerInvite } from '@/components/SellerInvite';
 import { useShopConfig } from '@/lib/hooks';
 import { useAuth } from '@/store/auth';
-import { colors, radius, space } from '@/theme';
-
-/** "Send code" button with a cooldown, and the message the server sent back. */
-function useOtp(channel: 'email' | 'sms') {
-  const [wait, setWait] = useState(0);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => {
-    if (wait <= 0) return;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
-  }, [wait]);
-  const m = useMutation({
-    mutationFn: (target: string) => api.sendOtp(channel, target),
-    onSuccess: (r) => {
-      setNote({ ok: r.ok, text: r.message });
-      setWait(r.retry_after || 0);
-    },
-    onError: (e) => {
-      const msg = e instanceof ApiError ? e.message : 'Could not send the code.';
-      setNote({ ok: false, text: msg });
-      const retry = Number((msg.match(/wait (\d+) seconds/) || [])[1] || 0);
-      if (retry) setWait(retry);
-    },
-  });
-  return { send: m.mutate, sending: m.isPending, wait, note };
-}
-
-function CodeRow({ label, value, onChange, onSend, sending, wait, disabled, note, error }: {
-  label: string; value: string; onChange: (v: string) => void; onSend: () => void; sending: boolean; wait: number; disabled: boolean;
-  note: { ok: boolean; text: string } | null; error?: string;
-}) {
-  return (
-    <View style={{ gap: 6 }}>
-      <View style={st.codeRow}>
-        <View style={{ flex: 1 }}>
-          <Field label={label} value={value} onChangeText={(v) => onChange(v.replace(/\D+/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} placeholder="6-digit code" />
-        </View>
-        <Pressable onPress={onSend} disabled={disabled || sending || wait > 0} style={[st.send, (disabled || sending || wait > 0) && { opacity: 0.5 }]} accessibilityRole="button">
-          <T v="labelMd" color={colors.onPrimary}>{sending ? 'Sending…' : wait > 0 ? `Resend in ${wait}s` : 'Send code'}</T>
-        </Pressable>
-      </View>
-      {error ? <T v="bodySm" color={colors.error}>{error}</T> : null}
-      {note ? <T v="bodySm" color={note.ok ? colors.success : colors.error}>{note.text}</T> : null}
-    </View>
-  );
-}
+import { colors, space } from '@/theme';
 
 export default function Register() {
   const router = useRouter();
@@ -121,12 +78,9 @@ export default function Register() {
           <T v="bodyMd">Already have an account?</T>
           <Link replace href={{ pathname: '/login', params: next ? { next } : {} }}><T v="labelLg" color={colors.primary}>Sign in</T></Link>
         </View>
+        <SellerInvite replace />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const st = StyleSheet.create({
-  codeRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
-  send: { backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: 14, alignSelf: 'stretch', marginTop: 20, alignItems: 'center', justifyContent: 'center' },
-});
