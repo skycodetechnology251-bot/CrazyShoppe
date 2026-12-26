@@ -88,7 +88,7 @@ export interface StoreCard {
   rating: number;
   followers: number;
   is_verified: boolean;
-  seller_type?: 'vendor' | 'manufacturer';
+  seller_type?: SellerType;
   is_manufacturer?: boolean;
   products_count?: number;
 }
@@ -101,6 +101,18 @@ export interface StoreDetail extends StoreCard {
   local_pickup: boolean;
   following: boolean;
   categories: Category[];
+}
+
+/** Where a product sits: its category, or its sub-category with the main category above it. */
+export interface CategoryInfo {
+  id: number;
+  name: string;
+  slug: string;
+  /** "Indie Apparel › Outerwear" */
+  path: string;
+  parent: { id: number; name: string; slug: string } | null;
+  main_category: { id: number; name: string; slug: string };
+  subcategory: { id: number; name: string; slug: string } | null;
 }
 
 export interface ProductCard {
@@ -118,6 +130,8 @@ export interface ProductCard {
   is_flash_deal: boolean;
   local_pickup: boolean;
   store: { name: string; slug: string; is_verified: boolean; is_manufacturer?: boolean } | null;
+  /** Website 1.27.0 and newer. */
+  category?: CategoryInfo | null;
   /** Wholesale: smallest quantity per order, and cheaper unit prices from a quantity up. */
   min_order_qty?: number;
   bulk_prices?: BulkTier[];
@@ -156,7 +170,7 @@ export interface Review {
   date: string | null;
 }
 
-export interface ProductDetail extends Omit<ProductCard, 'store'> {
+export interface ProductDetail extends Omit<ProductCard, 'store' | 'category'> {
   description: string | null;
   sku: string | null;
   gallery: string[];
@@ -165,7 +179,7 @@ export interface ProductDetail extends Omit<ProductCard, 'store'> {
   specs: Record<string, string>;
   shipping_label: string;
   shipping_note: string | null;
-  category: { name: string; slug: string } | null;
+  category: ({ name: string; slug: string } & Partial<CategoryInfo>) | null;
   store: StoreCard | null;
   variants: Variant[];
   sizes: string[];
@@ -425,12 +439,17 @@ export interface OtpResponse {
 
 /* ---------- Selling on CrazyShoppe ---------- */
 
+/** "vendor" is shown as Retailer. Wholesaler is new in website 1.30.0. */
+export type SellerType = 'vendor' | 'wholesaler' | 'manufacturer';
+
 export interface Plan {
   id: number;
   name: string;
   tagline: string | null;
   price_monthly: number;
+  price_quarterly?: number;
   price_yearly: number;
+  /** Always 0 from website 1.29.0: the marketplace takes no commission. */
   commission_rate: number | null;
   product_limit: number | null;
   features: string[];
@@ -438,7 +457,7 @@ export interface Plan {
 }
 
 export interface SellerSetup {
-  seller_types: { key: 'vendor' | 'manufacturer'; label: string }[];
+  seller_types: { key: SellerType; label: string }[];
   business_types: string[];
   category_focus: string[];
   plans: Plan[];
@@ -468,7 +487,7 @@ export interface SellerStatus {
   tagline: string | null;
   description: string | null;
   category_focus: string | null;
-  seller_type: 'vendor' | 'manufacturer';
+  seller_type: SellerType;
   status: 'pending' | 'approved' | 'rejected' | 'suspended' | null;
   onboarding_step: number;
   next_step: number | null;
@@ -488,6 +507,7 @@ export interface SellerStatus {
   bank: BankStatus;
   plan: Plan | null;
   plan_expires_at: string | null;
+  /** The shop's page on the marketplace, to share. */
   web_url: string | null;
 }
 
@@ -517,6 +537,7 @@ export interface SellerProductRow {
   low_stock: boolean;
   status: 'active' | 'draft' | 'pending' | 'rejected' | string;
   category: string | null;
+  category_info?: CategoryInfo | null;
   units_sold: number;
   has_variants: boolean | null;
   rating: number;
@@ -553,6 +574,42 @@ export interface ProductFormMeta {
   product_limit: number | null;
   products_count: number;
   auto_approve: boolean;
+  tax_rate?: number;
+}
+
+export interface PriceCompetitor {
+  id: number;
+  name: string;
+  store: { id: number | null; name: string | null; slug: string | null };
+  price: number;
+  compare_price: number | null;
+  in_stock: boolean;
+  url: string | null;
+  match: string;
+}
+
+export interface PriceAdvice {
+  breakdown: { price: number; rate: number; commission: number; you_get: number; tax_rate: number; tax: number; shopper_pays: number } | null;
+  competitors: PriceCompetitor[];
+  market: { count: number; in_stock: number; lowest: number | null; highest: number | null; average: number | null; median: number | null };
+  suggestion: { action: 'lower' | 'raise' | 'keep' | string; price: number | null; you_get: number | null; change: number; reason: string } | null;
+  tip: string | null;
+  ai: boolean;
+}
+
+export interface PriceAlert {
+  id: number;
+  status: 'new' | 'applied' | 'dismissed' | string;
+  action: 'lower' | 'raise' | string;
+  product: { id: number; name: string | null; image: string | null; price: number };
+  competitor: { store: string | null; product_id: number | null; url: string | null };
+  old_price: number | null;
+  new_price: number | null;
+  own_price: number | null;
+  suggested_price: number | null;
+  you_get: number | null;
+  reason: string | null;
+  created_at: string | null;
 }
 
 export interface SellerSalesStats { units_sold: number; products_sold: number; listings: number; sold_out: number; low_stock: number }
@@ -610,7 +667,7 @@ export interface Courier { courier_company_id?: number; id?: number; courier_nam
 export interface SellerDashboard {
   seller: SellerStatus;
   range: number;
-  stats: SellerSalesStats & { gross: number; growth: number | null; net: number; orders: number; to_ship: number; urgent: number; balance: number; commission_rate: number; unread_messages: number };
+  stats: SellerSalesStats & { gross: number; growth: number | null; net: number; orders: number; to_ship: number; urgent: number; balance: number; commission_rate: number; unread_messages: number; price_alerts?: number };
   chart: { label: string; gross: number; net: number }[];
   low_stock: SellerProductRow[];
   recent_orders: SellerOrderRow[];
@@ -625,8 +682,29 @@ export interface Earnings {
   commission: number;
   paid_total: number;
   bank: BankStatus;
-  payouts: { id: number; amount: number; status: string; reference: string | null; note: string | null; requested_at: string | null; paid_at: string | null }[];
+  /** manual: the marketplace pays sellers from its bank. route: Razorpay Route pays online orders automatically. */
+  payout_mode?: 'manual' | 'route' | string;
+  payouts: PayoutRow[];
   items: { order: string | null; name: string; quantity: number; total: number; commission: number; earning: number; status: string; at: string | null }[];
+}
+
+export interface PayoutRow {
+  id: number;
+  amount: number;
+  status: 'pending' | 'paid' | 'cancelled' | string;
+  reference: string | null;
+  note: string | null;
+  requested_at: string | null;
+  paid_at: string | null;
+  method?: string | null;
+  method_label?: string | null;
+  items_count?: number;
+  cancel_reason?: string | null;
+}
+
+export interface PayoutDetail extends PayoutRow {
+  pay_to: string | null;
+  items: { order: string | null; name: string; quantity: number; total: number; commission: number; earning: number; delivered_at: string | null }[];
 }
 
 export interface SellerConversation {

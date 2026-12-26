@@ -5,7 +5,7 @@ import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
   Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User, Conversation, ChatMessage, OtpResponse,
   SellerSetup, SellerStatus, GstLookup, SellerDashboard, SellerProductRow, SellerProductDetail, SellerSalesStats, ProductFormMeta, SellerOrderRow, SellerOrderDetail,
-  Courier, Earnings, SellerConversation, TailorSetup, TailorStatus,
+  Courier, Earnings, SellerConversation, TailorSetup, TailorStatus, SellerType, PriceAdvice, PriceAlert, PayoutDetail,
 } from './types';
 
 /** A picked photo or document to upload. */
@@ -152,7 +152,7 @@ export const api = {
   products: (p: ExploreParams) => get<ProductsResponse>('/products' + toQuery({ ...p, facets: p.facets === false ? '0' : undefined })),
   product: (slug: string) => get<{ data: ProductDetail }>(`/products/${encodeURIComponent(slug)}`),
   suggest: (q: string, signal?: AbortSignal) => get<SuggestResponse>('/search/suggest' + toQuery({ q }), signal),
-  stores: (page = 1, seller_type?: 'vendor' | 'manufacturer') => get<Paged<StoreCard>>('/stores' + toQuery({ page, seller_type })),
+  stores: (page = 1, seller_type?: SellerType) => get<Paged<StoreCard>>('/stores' + toQuery({ page, seller_type })),
   manufacturers: (p: { category?: string; page?: number } = {}) => get<Paged<StoreCard> & { category: Category | null }>('/manufacturers' + toQuery(p)),
   store: (slug: string, p: { sort?: string; category?: string; page?: number } = {}) =>
     get<{ data: StoreDetail; products: ProductsResponse['data']; meta: Paged<unknown>['meta'] }>(`/stores/${encodeURIComponent(slug)}` + toQuery(p)),
@@ -220,6 +220,12 @@ export const api = {
   sellerLabel: (number: string) => get<{ url: string }>(`/seller/orders/${enc(number)}/shipment/label`),
   sellerEarnings: () => get<Earnings>('/seller/earnings'),
   sellerPayout: () => post<{ ok: boolean; message: string }>('/seller/payouts'),
+  sellerPayoutDetail: (id: number | string) => get<PayoutDetail>(`/seller/payouts/${id}`),
+  sellerPriceAdvice: (p: { name?: string; category_id?: number | null; price?: number | null; barcode?: string; product_id?: number | null }) =>
+    get<PriceAdvice>('/seller/price-advice' + toQuery(p)),
+  sellerPriceAlerts: (status: 'new' | 'all' = 'new', page = 1) =>
+    get<{ data: PriceAlert[]; open: number; page: number; next_page: number | null }>('/seller/price-alerts' + toQuery({ status, page })),
+  sellerPriceAlertAct: (id: number, d: 'apply' | 'dismiss') => post<{ data: PriceAlert; price_changed: boolean }>(`/seller/price-alerts/${id}`, { do: d }),
   sellerInbox: () => get<{ data: SellerConversation[] }>('/seller/inbox'),
   sellerConversation: (id: number | string) =>
     get<{ data: SellerConversation & { messages: ChatMessage[]; products: { id: number; name: string; price: number; stock: number; image: string | null; min_order_qty: number }[] } }>(`/seller/inbox/${id}`),

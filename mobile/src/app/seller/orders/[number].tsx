@@ -109,7 +109,9 @@ function Detail({ o }: { o: SellerOrderDetail }) {
           </View>
         ))}
         <View style={st.sum}><T v="bodyMd">Order total (your items)</T><T v="titleSm">{money(o.total)}</T></View>
-        <View style={st.sum}><T v="bodyMd" color={colors.onSurfaceVariant}>Marketplace commission</T><T v="bodyMd" color={colors.onSurfaceVariant}>−{money(o.commission)}</T></View>
+        {o.commission > 0
+          ? <View style={st.sum}><T v="bodyMd" color={colors.onSurfaceVariant}>Marketplace commission</T><T v="bodyMd" color={colors.onSurfaceVariant}>−{money(o.commission)}</T></View>
+          : <View style={st.sum}><T v="bodyMd" color={colors.onSurfaceVariant}>Marketplace commission</T><T v="bodyMd" color={colors.success}>None</T></View>}
         <View style={st.sum}><T v="titleSm">You get</T><T v="titleMd" color={colors.success}>{money(o.earning)}</T></View>
       </Section>
 

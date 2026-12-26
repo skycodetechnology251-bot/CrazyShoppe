@@ -108,6 +108,7 @@ function ProductRow({ p }: { p: SellerProductRow }) {
       <Image source={p.image} style={st.thumb} contentFit="cover" />
       <View style={{ flex: 1, gap: 3 }}>
         <T v="titleSm" numberOfLines={2}>{p.name}</T>
+        {p.category ? <T v="bodySm" color={colors.onSurfaceVariant} numberOfLines={1}>{p.category}</T> : null}
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <T v="titleSm" color={colors.primary}>{money(p.price)}</T>
           <StatusPill status={p.status} label={p.status === 'active' ? 'Live' : p.status === 'pending' ? 'In review' : undefined} />

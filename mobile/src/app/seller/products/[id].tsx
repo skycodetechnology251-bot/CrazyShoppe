@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Check, FilePick, FormError, Options, Section } from '@/components/FormBits';
+import { PriceHelp } from '@/components/PriceHelp';
 import { SellerGate, StatusPill } from '@/components/SellerBits';
 import { BackBar } from '@/components/TopBar';
 import { Button, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
@@ -218,6 +219,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
             <View style={{ flex: 1 }}><Field label="Selling price (₹)" value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" error={err?.field('price')} /></View>
             <View style={{ flex: 1 }}><Field label="MRP (optional)" value={f.compare_price} onChangeText={set('compare_price')} keyboardType="decimal-pad" error={err?.field('compare_price')} /></View>
           </View>
+          <PriceHelp name={f.name} categoryId={f.category_id} price={f.price} productId={initial?.id ?? null} onUse={(v) => setF({ ...f, price: String(v) })} />
           <Field label="Minimum order quantity (optional)" value={f.min_order_qty} onChangeText={set('min_order_qty')} keyboardType="number-pad" placeholder="1" error={err?.field('min_order_qty')} />
           <T v="labelMd" color={colors.onSurfaceVariant}>Bulk prices (optional)</T>
           {tiers.map((t, i) => (

@@ -9,6 +9,22 @@ website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo,
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 
+## What's new in 1.0.6 (website 1.31.0)
+
+- **No commission.** Plans, the dashboard, earnings and orders show that the seller keeps the full price.
+  Commission is still shown for older orders that had it.
+- **Plans by kind of seller.** Sign-up offers Retailer, Wholesaler and Manufacturer, and shows that type's plans
+  with month, quarter and year prices and every feature line. A paid plan starts once its invoice is paid.
+- **Price help.** The product form shows what the shopper pays, what the seller receives, the prices of other
+  shops selling the same product and a suggested price to use in one tap (`seller/price-advice`).
+- **Price alerts.** Seller panel → Price alerts lists price changes by other shops with "Lower to / Raise to" and
+  "Keep my price" (`seller/price-alerts`). The dashboard shows how many are open.
+- **Payouts.** Earnings shows how payouts work (manual or Razorpay Route), the method, UTR and any cancel reason.
+  Each payout opens with the orders it pays for (`seller/payouts/{id}`).
+- **Shop link.** The dashboard has the shop's link with a Share button, and the plan with its product use.
+- **Sub-categories.** Product cards show "Main › Sub", the product page has a tappable breadcrumb and Category /
+  Sub-category rows, and the seller's product list shows each product's category.
+
 ## What's new in 1.0.5
 
 - The app is connected to https://crazyshoppe.com for good. The "Connect your store" screen and

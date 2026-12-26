@@ -40,13 +40,20 @@ function Earnings() {
             <T v="bodyMd" color={colors.onHeaderMuted}>Ready to pay out</T>
             <T v="displayLg" color={colors.onHeader}>{money(d.balance)}</T>
             <T v="bodySm" color={colors.onHeaderMuted}>Earnings are paid {d.hold_days} days after an order is delivered.{d.next_payout_on ? ` Next amount is ready on ${shortDate(d.next_payout_on)}.` : ''}</T>
+            <T v="bodySm" color={colors.onHeaderMuted}>
+              {d.payout_mode === 'route'
+                ? 'Online orders are paid to your bank automatically by Razorpay. Cash on delivery and bank transfer orders are paid by the marketplace.'
+                : 'The marketplace pays you from its bank (NEFT, IMPS, UPI and more). You get a notification with the UTR when it is sent.'}
+            </T>
             <Button title="Request payout" icon="payments" kind="primary" loading={payout.isPending} disabled={d.balance < 1} onPress={() => payout.mutate()} style={{ marginTop: 8 }} />
           </View>
           <View style={st.grid}>
             <Tile label="Waiting period" value={money(d.waiting)} />
             <Tile label="Orders in progress" value={money(d.pending)} />
             <Tile label="Paid to you" value={money(d.paid_total)} />
-            <Tile label="Commission so far" value={money(d.commission)} />
+            {d.commission > 0
+              ? <Tile label="Commission (older orders)" value={money(d.commission)} />
+              : <Tile label="Commission" value="None" />}
           </View>
           <Pressable style={st.bank} onPress={() => router.push('/seller/bank')}>
             <Icon name="account_balance" color={d.bank.complete ? colors.success : colors.warning} />
@@ -58,13 +65,17 @@ function Earnings() {
           </Pressable>
           <Section title="Payouts" icon="receipt_long">
             {d.payouts.length ? d.payouts.map((p) => (
-              <View key={p.id} style={st.line}>
+              <Pressable key={p.id} style={st.line} onPress={() => router.push({ pathname: '/seller/payouts/[id]', params: { id: String(p.id) } })}>
                 <View style={{ flex: 1 }}>
-                  <T v="titleSm">{money(p.amount)}</T>
-                  <T v="bodySm" color={colors.onSurfaceVariant}>Requested {shortDate(p.requested_at)}{p.paid_at ? ` · paid ${shortDate(p.paid_at)}` : ''}{p.reference ? ` · Ref ${p.reference}` : ''}</T>
+                  <T v="titleSm">{money(p.amount)}{p.items_count ? ` · ${p.items_count} ${p.items_count === 1 ? 'item' : 'items'}` : ''}</T>
+                  <T v="bodySm" color={colors.onSurfaceVariant}>
+                    {[`Requested ${shortDate(p.requested_at)}`, p.paid_at ? `paid ${shortDate(p.paid_at)}` : null, p.method_label ?? null, p.reference ? `UTR ${p.reference}` : null].filter(Boolean).join(' · ')}
+                  </T>
+                  {p.cancel_reason ? <T v="bodySm" color={colors.error}>Cancelled: {p.cancel_reason}. The amount is back in your balance.</T> : null}
                 </View>
                 <StatusPill status={p.status} />
-              </View>
+                <Icon name="chevron_right" color={colors.outline} />
+              </Pressable>
             )) : <T v="bodyMd" color={colors.onSurfaceVariant}>No payouts yet.</T>}
           </Section>
           <Section title="Recent sales" icon="shopping_bag">

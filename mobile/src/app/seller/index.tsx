@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SellerGate, StatusPill } from '@/components/SellerBits';
 import { StatusBanner } from '@/components/SellerForms';
 import { BackBar } from '@/components/TopBar';
-import { Chip, ErrorState, Icon, Loading, T } from '@/components/ui';
+import { Button, Chip, ErrorState, Icon, Loading, T } from '@/components/ui';
 import { api } from '@/lib/api';
+import { getSiteUrl } from '@/lib/config';
 import { money, shortDate } from '@/lib/format';
 import { colors, radius, space } from '@/theme';
 
@@ -30,6 +32,7 @@ function Dashboard() {
     { icon: 'local_shipping', label: 'Orders', href: '/seller/orders', badge: d?.stats.to_ship },
     { icon: 'forum', label: 'Chats', href: '/seller/inbox', badge: d?.stats.unread_messages },
     { icon: 'account_balance_wallet', label: 'Earnings', href: '/seller/earnings' },
+    { icon: 'price_check', label: 'Price alerts', href: '/seller/price-alerts', badge: d?.stats.price_alerts },
     { icon: 'verified_user', label: 'Verification', href: '/seller/verification' },
   ];
   if (d?.seller.approved) actions.push({ icon: 'storefront', label: 'View my shop', onPress: () => router.push({ pathname: '/store/[slug]', params: { slug: d.seller.slug } }) });
@@ -46,7 +49,7 @@ function Dashboard() {
               <T v="headlineMd" color={colors.onHeader} numberOfLines={1}>{d.seller.name}</T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 <StatusPill status={d.seller.status} label={d.seller.approved ? 'Live' : d.seller.status === 'pending' ? 'In review' : undefined} />
-                {d.seller.seller_type === 'manufacturer' ? <StatusPill status="processing" label="Manufacturer" /> : null}
+                {d.seller.seller_type === 'manufacturer' || d.seller.seller_type === 'wholesaler' ? <StatusPill status="processing" label={d.seller.seller_type === 'manufacturer' ? 'Manufacturer' : 'Wholesaler'} /> : null}
                 {d.seller.plan ? <StatusPill status="draft" label={`${d.seller.plan.name} plan`} /> : null}
               </View>
             </View>
@@ -59,13 +62,20 @@ function Dashboard() {
               <Icon name="chevron_right" color={colors.outline} />
             </Pressable>
           ) : null}
+          {d.stats.price_alerts ? (
+            <Pressable style={st.notice} onPress={() => router.push('/seller/price-alerts')}>
+              <Icon name="price_check" color={colors.warning} />
+              <T v="bodyMd" style={{ flex: 1 }}>{d.stats.price_alerts === 1 ? 'Another shop changed a price. See if yours should change too.' : `${d.stats.price_alerts} price changes by other shops. See if yours should change too.`}</T>
+              <Icon name="chevron_right" color={colors.outline} />
+            </Pressable>
+          ) : null}
 
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[7, 30, 90].map((r) => <Chip key={r} label={`${r} days`} active={range === r} onPress={() => setRange(r)} />)}
           </View>
           <View style={st.grid}>
             <Stat label="Sales" value={money(d.stats.gross)} sub={d.stats.growth != null ? `${d.stats.growth >= 0 ? '+' : ''}${d.stats.growth}% vs before` : undefined} />
-            <Stat label="Your earnings" value={money(d.stats.net)} sub={`After ${d.stats.commission_rate}% commission`} />
+            <Stat label="Your earnings" value={money(d.stats.net)} sub={d.stats.commission_rate > 0 ? `After ${d.stats.commission_rate}% commission` : d.stats.net < d.stats.gross ? 'No commission on new orders' : 'No commission'} />
             <Stat label="Orders" value={String(d.stats.orders)} sub={`${d.stats.units_sold} units sold in all`} />
             <Stat label="To ship" value={String(d.stats.to_ship)} sub={d.stats.urgent ? `${d.stats.urgent} waiting 2+ days` : 'All on time'} warn={d.stats.urgent > 0} onPress={() => router.push({ pathname: '/seller/orders', params: { status: 'pending' } })} />
           </View>
@@ -80,6 +90,24 @@ function Dashboard() {
               </Pressable>
             ))}
           </View>
+
+          {d.seller.web_url ? (
+            <View style={st.card}>
+              <View style={st.cardHead}><T v="titleMd">Your shop link</T><Icon name="link" color={colors.primary} /></View>
+              <T v="bodySm" color={colors.onSurfaceVariant} selectable numberOfLines={2}>{d.seller.web_url}</T>
+              <Button small kind="outline" icon="share" title="Share my shop" onPress={() => Share.share({ message: `Shop ${d.seller.name} on CrazyShoppe: ${d.seller.web_url}`, url: d.seller.web_url! })} />
+            </View>
+          ) : null}
+
+          {d.seller.plan ? (
+            <View style={st.card}>
+              <View style={st.cardHead}><T v="titleMd">{d.seller.plan.name} plan</T><T v="labelLg" color={colors.success}>No commission</T></View>
+              <T v="bodySm" color={colors.onSurfaceVariant}>
+                {[d.seller.plan.product_limit ? `${d.stats.listings} of ${d.seller.plan.product_limit} products` : `${d.stats.listings} products, no limit`, d.seller.plan_expires_at ? `renews by ${shortDate(d.seller.plan_expires_at)}` : null].filter(Boolean).join(' · ')}
+              </T>
+              <Button small kind="ghost" icon="open_in_new" title="Change or pay for my plan" onPress={() => WebBrowser.openBrowserAsync(`${getSiteUrl()}/vendor/subscription`)} />
+            </View>
+          ) : null}
 
           <View style={st.card}>
             <View style={st.cardHead}><T v="titleMd">Balance ready to pay out</T><T v="titleLg" color={colors.success}>{money(d.stats.balance)}</T></View>

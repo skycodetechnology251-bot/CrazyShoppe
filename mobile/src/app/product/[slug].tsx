@@ -107,7 +107,12 @@ function ProductBody({ p }: { p: ProductDetail }) {
 
   const rating5 = [5, 4, 3, 2, 1].map((r) => ({ r, n: Number(p.rating_counts[r] ?? 0) }));
   const maxCount = Math.max(1, ...rating5.map((x) => x.n));
-  const specs = [...Object.entries(p.specs ?? {}), ...(p.attributes ?? []).map((a) => [a.label, a.value] as [string, string])];
+  const cat = p.category;
+  const catRows: [string, string][] = cat?.main_category
+    ? [['Category', cat.main_category.name], ...(cat.subcategory ? [['Sub-category', cat.subcategory.name] as [string, string]] : [])]
+    : [];
+  const crumbs = cat?.main_category ? [cat.main_category, ...(cat.subcategory ? [cat.subcategory] : [])] : cat ? [{ name: cat.name, slug: cat.slug }] : [];
+  const specs = [...catRows, ...Object.entries(p.specs ?? {}), ...(p.attributes ?? []).map((a) => [a.label, a.value] as [string, string])];
 
   const chat = async () => {
     if (!p.store) return;
@@ -160,6 +165,18 @@ function ProductBody({ p }: { p: ProductDetail }) {
                 <RatingPill rating={p.rating} />
                 {p.reviews_count ? <T v="bodySm" color={colors.onSurfaceVariant}>{p.reviews_count} ratings</T> : null}
               </View>
+            </View>
+          ) : null}
+          {crumbs.length ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+              {crumbs.map((c, i) => (
+                <View key={c.slug} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                  {i > 0 ? <Icon name="chevron_right" size={14} color={colors.outline} /> : null}
+                  <Pressable onPress={() => router.push({ pathname: '/explore', params: { category: c.slug } })} hitSlop={6}>
+                    <T v="labelMd" color={colors.primary}>{c.name}</T>
+                  </Pressable>
+                </View>
+              ))}
             </View>
           ) : null}
           <T v="titleLg">{p.name}</T>

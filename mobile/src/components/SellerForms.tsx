@@ -120,26 +120,43 @@ export function BankFields({ form, status, error }: { form: ReturnType<typeof us
   );
 }
 
+/** Paid plans: the month price, plus the quarter and year prices when set. */
+export function planPrices(p: Plan): string | null {
+  if (p.price_monthly <= 0 && !(p.price_quarterly ?? 0) && p.price_yearly <= 0) return null;
+  return [
+    p.price_quarterly ? `${money(p.price_quarterly)} a quarter` : null,
+    p.price_yearly > 0 ? `${money(p.price_yearly)} a year` : null,
+  ].filter(Boolean).join(' · ') || null;
+}
+
 export function PlanPicker({ plans, value, onChange, error }: { plans: Plan[]; value: number | null; onChange: (id: number) => void; error?: string }) {
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <View style={{ gap: space.sm }}>
       {plans.map((p) => {
         const on = p.id === value;
+        const all = open === p.id;
+        const free = p.price_monthly <= 0 && !(p.price_quarterly ?? 0) && p.price_yearly <= 0;
+        const more = planPrices(p);
         return (
           <Pressable key={p.id} onPress={() => onChange(p.id)} style={[st.plan, on && st.planOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name={on ? 'radio_button_checked' : 'radio_button_unchecked'} color={on ? colors.primary : colors.outline} />
               <T v="titleMd" style={{ flex: 1 }}>{p.name}</T>
               {p.is_popular ? <View style={st.popular}><T v="labelSm" color={colors.onGold}>Popular</T></View> : null}
-              <T v="titleMd" color={colors.primary}>{p.price_monthly > 0 ? `${money(p.price_monthly)}/mo` : 'Free'}</T>
+              <T v="titleMd" color={colors.primary}>{free ? 'Free' : p.price_monthly > 0 ? `${money(p.price_monthly)}/mo` : 'Paid'}</T>
             </View>
             {p.tagline ? <T v="bodySm" color={colors.onSurfaceVariant}>{p.tagline}</T> : null}
-            <T v="bodySm" color={colors.onSurfaceVariant}>
-              {[p.commission_rate != null ? `${p.commission_rate}% commission per sale` : null, p.product_limit ? `Up to ${p.product_limit} products` : 'Unlimited products'].filter(Boolean).join(' · ')}
-            </T>
-            {p.features.slice(0, 4).map((x) => (
-              <View key={x} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="check" size={14} color={colors.success} /><T v="bodySm">{x}</T></View>
+            {more ? <T v="bodySm" color={colors.onSurfaceVariant}>{more}</T> : null}
+            <T v="labelMd" color={colors.success}>No commission: you keep the full price of every sale</T>
+            {(all ? p.features : p.features.slice(0, 4)).map((x) => (
+              <View key={x} style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="check" size={14} color={colors.success} /><T v="bodySm" style={{ flex: 1 }}>{x}</T></View>
             ))}
+            {p.features.length > 4 ? (
+              <Pressable onPress={() => setOpen(all ? null : p.id)} hitSlop={8} accessibilityRole="button">
+                <T v="labelMd" color={colors.primary}>{all ? 'Show less' : `See all ${p.features.length} features`}</T>
+              </Pressable>
+            ) : null}
           </Pressable>
         );
       })}

@@ -7,11 +7,17 @@ import { BankFields, KycForm, PlanPicker, useBankForm } from '@/components/Selle
 import { BackBar } from '@/components/TopBar';
 import { Button, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
 import { api, ApiError, type PickedFile } from '@/lib/api';
-import type { SellerSetup, SellerStatus } from '@/lib/types';
+import type { SellerSetup, SellerStatus, SellerType } from '@/lib/types';
 import { useAuth } from '@/store/auth';
 import { colors, radius, space } from '@/theme';
 
 const STEPS = ['Your shop', 'Verification', 'Plan & bank'];
+
+const TYPE_NOTE: Record<string, string> = {
+  vendor: 'Retailers sell to shoppers. Plan prices depend on the kind of business, and no plan takes a commission.',
+  wholesaler: 'Wholesalers sell in bulk to shops and businesses, with minimum orders and bulk prices.',
+  manufacturer: 'Manufacturers appear on the Manufacturers page for bulk buyers, with minimum orders and bulk prices.',
+};
 
 /** "Sell on CrazyShoppe": the whole seller sign-up inside the app (account, shop, GST or PAN + Aadhaar, plan and bank). */
 export default function Sell() {
@@ -78,7 +84,7 @@ function StepShop({ setup }: { setup: SellerSetup | undefined }) {
   const needSms = !user && !!setup?.signup_otp.sms;
   const [f, setF] = useState({
     name: '', email: '', phone: '', password: '', password_confirmation: '', email_otp: '', phone_otp: '',
-    store_name: '', location: '', seller_type: 'vendor' as 'vendor' | 'manufacturer', category_focus: '', tagline: '', description: '', local_pickup: false,
+    store_name: '', location: '', seller_type: 'vendor' as SellerType, category_focus: '', tagline: '', description: '', local_pickup: false,
   });
   const [logo, setLogo] = useState<PickedFile | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
@@ -97,6 +103,7 @@ function StepShop({ setup }: { setup: SellerSetup | undefined }) {
       if (r.token) await signIn(r.token, r.user);
       else useAuth.getState().setUser({ ...(useAuth.getState().user ?? r.user), seller: r.user.seller });
       qc.setQueryData(['seller-status'], { seller: r.seller });
+      qc.invalidateQueries({ queryKey: ['seller-setup'] }); // plans depend on the kind of seller
     },
   });
   const err = m.error instanceof ApiError ? m.error : null;
@@ -129,8 +136,8 @@ function StepShop({ setup }: { setup: SellerSetup | undefined }) {
         <Section title={`Signed in as ${user.name}`} icon="person"><T v="bodyMd" color={colors.onSurfaceVariant}>Your shop will be opened on {user.email}.</T></Section>
       )}
       <Section title="Your shop" icon="storefront">
-        <Options label="You are a" value={f.seller_type} onChange={(v) => setF({ ...f, seller_type: v })} options={(setup?.seller_types ?? [{ key: 'vendor', label: 'Vendor / Retailer' }]).map((t) => ({ value: t.key, label: t.label }))} />
-        {f.seller_type === 'manufacturer' ? <T v="bodySm" color={colors.onSurfaceVariant}>Manufacturers appear on the Manufacturers page for bulk buyers, with minimum orders and bulk prices.</T> : null}
+        <Options label="You are a" value={f.seller_type} onChange={(v) => setF({ ...f, seller_type: v })} options={(setup?.seller_types ?? [{ key: 'vendor', label: 'Retailer' }]).map((t) => ({ value: t.key, label: t.label }))} />
+        <T v="bodySm" color={colors.onSurfaceVariant}>{TYPE_NOTE[f.seller_type] ?? TYPE_NOTE.vendor}</T>
         <Field label="Shop name" value={f.store_name} onChangeText={set('store_name')} error={err?.field('store_name')} />
         <Field label="City / location" value={f.location} onChangeText={set('location')} placeholder="Jaipur, Rajasthan" error={err?.field('location')} />
         {setup?.category_focus.length ? (
@@ -167,6 +174,8 @@ function StepPlan({ seller, setup }: { seller: SellerStatus; setup: SellerSetup 
   const qc = useQueryClient();
   const plans = setup?.plans ?? [];
   const [plan, setPlan] = useState<number | null>(seller.plan?.id ?? plans[0]?.id ?? null);
+  const picked = plans.find((p) => p.id === plan);
+  const paid = !!picked && (picked.price_monthly > 0 || (picked.price_quarterly ?? 0) > 0 || picked.price_yearly > 0);
   const [skip, setSkip] = useState(false);
   const [agree, setAgree] = useState(false);
   const bank = useBankForm(seller);
@@ -180,14 +189,15 @@ function StepPlan({ seller, setup }: { seller: SellerStatus; setup: SellerSetup 
   const err = m.error instanceof ApiError ? m.error : null;
   return (
     <>
-      <Section title="Choose your plan" icon="workspace_premium" sub="You can change your plan later from the website.">
+      <Section title="Choose your plan" icon="workspace_premium" sub="CrazyShoppe takes no commission on any plan. Plans differ in how many products, staff and extras you get.">
         <PlanPicker plans={plans} value={plan} onChange={setPlan} error={err?.field('plan_id')} />
+        {paid ? <T v="bodySm" color={colors.onSurfaceVariant}>A paid plan starts when its invoice is paid. Until then your shop runs on the Free plan.</T> : null}
       </Section>
       <Section title="Where should we pay you?" icon="account_balance" sub={`Earnings are paid to your bank account ${setup?.payout_hold_days ?? 15} days after each order is delivered.`}>
         <Check value={skip} onChange={setSkip}>Add my bank details later</Check>
         {skip ? <T v="bodySm" color={colors.onSurfaceVariant}>You can add them any time from Seller panel → Earnings. Payouts start once they are added.</T> : <BankFields form={bank} status={seller} error={m.error} />}
       </Section>
-      <Check value={agree} onChange={setAgree} error={err?.field('agree')}>I agree to the CrazyShoppe seller terms and commission.</Check>
+      <Check value={agree} onChange={setAgree} error={err?.field('agree')}>I agree to the CrazyShoppe seller terms.</Check>
       <FormError error={m.error} shown={['plan_id', 'agree', 'bank_name', 'account_holder', 'account_number', 'routing_number', 'passbook_front', 'passbook_back', 'aadhaar_front', 'aadhaar_back', 'pan_card', 'pan_card_back']} />
       <Button title="Submit my shop" icon="rocket_launch" loading={m.isPending} disabled={!plan || !agree} onPress={() => m.mutate()} />
     </>
