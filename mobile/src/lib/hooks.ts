@@ -51,6 +51,11 @@ export function hrefFor(t: Target | null | undefined): Href | null {
       return t.value === 'products' ? '/seller/products' : t.value === 'orders' ? '/seller/orders' : t.value === 'earnings' ? '/seller/earnings' : t.value === 'inbox' ? '/seller/inbox' : t.value === 'verification' ? '/seller/verification' : '/seller';
     case 'notifications':
       return '/notifications';
+    case 'url':
+      // Seller pages the website links to that the app also has (the website sends these as plain links).
+      if (typeof t.value === 'string' && /\/vendor\/price-alerts\/?(\?.*)?$/.test(t.value)) return '/seller/price-alerts';
+      if (typeof t.value === 'string' && /\/vendor\/payouts\/?(\?.*)?$/.test(t.value)) return '/seller/earnings';
+      return null;
     default:
       return null;
   }
