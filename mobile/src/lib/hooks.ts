@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Linking } from 'react-native';
 import { api } from './api';
 import { money } from './format';
+import { lostPurchases } from './google-play';
+import { planMode } from './plans';
 import type { Target } from './types';
 
 export function useShopConfig() {
@@ -73,4 +75,20 @@ export function useOpenTarget() {
     },
     [router],
   );
+}
+
+/** In the app from Google Play: tell the website about plan purchases it may not know, once each time the screen opens. */
+export function useLostPurchases() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (planMode !== 'google') return;
+    (async () => {
+      let started = false;
+      for (const token of await lostPurchases()) {
+        const r = await api.sellerPlanGooglePurchase(token).catch(() => null);
+        started ||= !!r?.paid;
+      }
+      if (started) for (const k of ['seller-plan', 'seller-dashboard', 'seller-status', 'seller-product-form']) qc.invalidateQueries({ queryKey: [k] });
+    })().catch(() => undefined); // no Play Store or no connection: next time
+  }, [qc]);
 }

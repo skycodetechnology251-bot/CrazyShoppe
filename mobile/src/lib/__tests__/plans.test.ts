@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclePrice, isFreePlan, planAction, planPayments, startCycle } from '../plans.ts';
+import { cyclePrice, isFreePlan, planAction, planMode, sellsPlans, startCycle } from '../plans.ts';
 import { checkoutHtml, upiUrl } from '../razorpay.ts';
 import type { PlanOffer, SellerPlanState } from '../types.ts';
 
@@ -24,7 +24,15 @@ test('plan periods and prices', () => {
   assert.equal(cyclePrice(offer({}), 'monthly')?.sale_price, 399);
   assert.equal(isFreePlan({ price_monthly: 0, price_yearly: 0 }), true);
   assert.equal(isFreePlan({ price_monthly: 0, price_quarterly: 900, price_yearly: 0 }), false);
-  assert.equal(planPayments, true);
+  assert.equal(planMode, 'on');
+});
+
+test('only the app from Google Play waits for the website to say that Google billing is set up', () => {
+  assert.equal(sellsPlans(undefined, 'on'), true);
+  assert.equal(sellsPlans(undefined, 'google'), false);
+  assert.equal(sellsPlans(false, 'google'), false);
+  assert.equal(sellsPlans(true, 'google'), true);
+  assert.equal(sellsPlans(true, 'off'), false);
 });
 
 test('the checkout page carries the order and cannot be broken by a shop name', () => {

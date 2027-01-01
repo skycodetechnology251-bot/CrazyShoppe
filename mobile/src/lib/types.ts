@@ -499,6 +499,8 @@ export interface SellerPlanState {
   cycles: { key: string; label: string }[];
   tax_rate: number;
   online_payment: boolean;
+  /** The app from Google Play may sell plans (website 1.35.0). */
+  google_billing?: boolean;
   due: PlanInvoice | null;
   invoices: PlanInvoice[];
 }
@@ -507,9 +509,21 @@ export interface PlanPaymentStart {
   message: string | null;
   invoice?: PlanInvoice;
   payment: RazorpayPayment | null;
+  /** What to buy on Google's screen, in the app from Google Play. */
+  google?: GoogleOffer | null;
+}
+
+export interface GoogleOffer {
+  product_id: string;
+  price: number;
+  account_id: string;
+  profile_id: string;
+  /** What the unused time of the old plan is worth when paying through Google, which has one price per plan. */
+  extra_days: number;
 }
 
 export interface SellerSetup {
+  google_billing?: boolean;
   seller_types: { key: SellerType; label: string }[];
   business_types: string[];
   category_focus: string[];
@@ -562,6 +576,7 @@ export interface SellerStatus {
   plan_expires_at: string | null;
   /** A chosen plan that is not paid yet (website 1.34.0). */
   plan_due?: PlanInvoice | null;
+  google_billing?: boolean;
   /** The shop's page on the marketplace, to share. */
   web_url: string | null;
 }

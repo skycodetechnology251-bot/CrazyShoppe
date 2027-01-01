@@ -10,7 +10,8 @@ import { Button, Chip, ErrorState, Icon, Loading, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { getSiteUrl } from '@/lib/config';
 import { money, shortDate } from '@/lib/format';
-import { cyclePrice, planAction, planPayments, startCycle } from '@/lib/plans';
+import { useLostPurchases } from '@/lib/hooks';
+import { cyclePrice, planAction, planMode, sellsPlans, startCycle } from '@/lib/plans';
 import type { PlanOffer, SellerPlanState } from '@/lib/types';
 import { colors, radius, space } from '@/theme';
 
@@ -26,18 +27,20 @@ const PER: Record<string, string> = { monthly: 'month', quarterly: '3 months', y
 
 function PlanScreen() {
   const q = useQuery({ queryKey: ['seller-plan'], queryFn: api.sellerPlan });
-  const old = q.error instanceof ApiError && q.error.status === 404; // the website is older than 1.34.0
+  const planPayments = sellsPlans(q.data?.google_billing);
+  useLostPurchases();
+  const old = planMode === 'on' && q.error instanceof ApiError && q.error.status === 404; // the website is older than 1.34.0
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={planPayments ? 'Plan & payment' : 'My plan'} />
-      {q.isPending ? <Loading /> : old && planPayments ? (
+      <BackBar title={planPayments || planMode === 'on' ? 'Plan & payment' : 'My plan'} />
+      {q.isPending ? <Loading /> : old ? (
         <View style={{ padding: space.page, gap: space.md }}>
           <T v="bodyMd">Paying in the app is not ready on this shop yet. You can manage your plan on the website.</T>
           <Button title="Open my plan on the website" icon="open_in_new" onPress={() => WebBrowser.openBrowserAsync(`${getSiteUrl()}/vendor/subscription`)} />
         </View>
       ) : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : (
         <ScrollView contentContainerStyle={{ padding: space.page, gap: space.md, paddingBottom: 40 }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} />}>
-          <Current s={q.data} />
+          <Current s={q.data} features={!planPayments} />
           {planPayments ? <Offers s={q.data} /> : null}
           {planPayments ? <Renewal s={q.data} /> : null}
           {planPayments && q.data.invoices.length ? <Invoices s={q.data} /> : null}
@@ -47,7 +50,7 @@ function PlanScreen() {
   );
 }
 
-function Current({ s }: { s: SellerPlanState }) {
+function Current({ s, features }: { s: SellerPlanState; features: boolean }) {
   const c = s.current;
   const line = c.in_grace && c.grace_ends_at ? `Ended. It keeps working until ${shortDate(c.grace_ends_at)}.`
     : c.expired ? 'This plan has ended.'
@@ -58,7 +61,7 @@ function Current({ s }: { s: SellerPlanState }) {
       <T v="displayLg" color={colors.onHeader}>{c.plan?.name ?? 'No plan'}</T>
       <T v="bodyMd" color={colors.onHeaderMuted}>{line}</T>
       {c.next ? <T v="bodyMd" color={colors.onHeaderMuted}>Then your shop moves to {c.next.name}{c.next.paid ? ', which is already paid' : ''}.</T> : null}
-      {!planPayments && c.plan ? c.plan.features.map((f) => <Feature key={f} text={f} />) : null}
+      {features && c.plan ? c.plan.features.map((f) => <Feature key={f} text={f} />) : null}
     </View>
   );
 }
@@ -71,7 +74,7 @@ function Offers({ s }: { s: SellerPlanState }) {
     mutationFn: (p: PlanOffer) => api.sellerPlanChoose(p.id, p.free ? 'monthly' : cycle),
     onSuccess: (r) => {
       refresh();
-      if (r.payment && r.invoice) router.push({ pathname: '/seller/plan/pay', params: { invoice: String(r.invoice.id) } });
+      if ((r.payment || r.google) && r.invoice) router.push({ pathname: '/seller/plan/pay', params: { invoice: String(r.invoice.id) } });
       else if (r.message) tell('Your plan', r.message);
     },
     onError: (e) => tell('Not changed', e instanceof Error ? e.message : 'Try again.'),
@@ -91,7 +94,7 @@ function Offers({ s }: { s: SellerPlanState }) {
         <View style={st.due}>
           <T v="titleMd">{s.due.description}</T>
           <T v="bodyMd">{money(s.due.total)} to pay. The plan starts once it is paid.</T>
-          {s.online_payment
+          {s.online_payment || planMode === 'google'
             ? <Button kind="buy" icon="payments" title={`Pay ${money(s.due.total)}`} onPress={() => router.push({ pathname: '/seller/plan/pay', params: { invoice: String(s.due!.id) } })} />
             : <T v="bodySm" color={colors.onSurfaceVariant}>Online payment is not set up yet. Pay the marketplace as agreed with them, quoting {s.due.number}.</T>}
         </View>
@@ -127,7 +130,7 @@ function Offers({ s }: { s: SellerPlanState }) {
           </View>
         );
       })}
-      <T v="bodySm" color={colors.onSurfaceVariant}>A bigger plan starts as soon as it is paid, and the unused part of your current plan is taken off its price. A smaller plan starts when your paid period ends. Payments are processed by Razorpay.</T>
+      <T v="bodySm" color={colors.onSurfaceVariant}>A bigger plan starts as soon as it is paid, and the unused part of your current plan is taken off its price{planMode === 'google' ? ', or added as extra days when you pay through Google Play' : ''}. A smaller plan starts when your paid period ends. {planMode === 'google' ? 'Google asks how you want to pay: through Google Play or with Razorpay.' : 'Payments are processed by Razorpay.'}</T>
     </>
   );
 }
@@ -152,7 +155,7 @@ function Renewal({ s }: { s: SellerPlanState }) {
           : c.auto_renew === 'waiting' ? 'Waiting for Razorpay to confirm automatic renewal.'
             : 'You renew the plan yourself; nothing is charged without you. We remind you 7, 3 and 1 days before it ends.'}
       </T>
-      {c.auto_renew === 'off' ? <Button kind="outline" title="Renew automatically" disabled={act.isPending} onPress={() => act.mutate({ what: 'auto-renew', on: true })} /> : null}
+      {c.auto_renew === 'off' && planMode === 'on' ? <Button kind="outline" title="Renew automatically" disabled={act.isPending} onPress={() => act.mutate({ what: 'auto-renew', on: true })} /> : null}
       {c.auto_renew === 'on' || c.auto_renew === 'waiting' ? <Button kind="outline" title="Switch off automatic renewal" disabled={act.isPending} onPress={() => act.mutate({ what: 'auto-renew', on: false })} /> : null}
       {c.can_resume ? <Button kind="outline" title={`Keep ${c.plan?.name}`} disabled={act.isPending} onPress={() => act.mutate({ what: 'resume' })} /> : null}
       {c.can_cancel ? <Button kind="ghost" title="Cancel subscription" disabled={act.isPending} onPress={() => confirm('Cancel the subscription?', `It keeps working until ${shortDate(c.expires_at)}.`, 'Cancel subscription', () => act.mutate({ what: 'cancel' }))} /> : null}
@@ -171,7 +174,7 @@ function Invoices({ s }: { s: SellerPlanState }) {
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
             <T v="titleSm">{money(i.total)}</T>
-            <StatusPill status={i.status === 'paid' ? 'paid' : 'pending'} label={i.status === 'paid' ? 'Paid' : 'To pay'} />
+            <StatusPill status={i.status === 'paid' ? 'paid' : 'pending'} label={i.status === 'paid' ? 'Paid' : i.status === 'refunded' ? 'Refunded' : 'To pay'} />
           </View>
         </View>
       ))}

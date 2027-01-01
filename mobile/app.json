@@ -2,7 +2,7 @@
   "expo": {
     "name": "CrazyShoppe",
     "slug": "crazyshoppe",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -23,7 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.crazyshoppe.app",
-      "versionCode": 7
+      "versionCode": 8
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -58,6 +58,7 @@
         }
       ],
       "expo-document-picker",
+      "expo-iap",
       "./plugins/withReleaseSigning"
     ],
     "scheme": "crazyshoppe",

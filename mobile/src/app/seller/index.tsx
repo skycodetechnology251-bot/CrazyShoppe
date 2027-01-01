@@ -9,7 +9,8 @@ import { BackBar } from '@/components/TopBar';
 import { Button, Chip, ErrorState, Icon, Loading, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { money, shortDate } from '@/lib/format';
-import { planPayments } from '@/lib/plans';
+import { useLostPurchases } from '@/lib/hooks';
+import { sellsPlans } from '@/lib/plans';
 import { colors, radius, space } from '@/theme';
 
 export default function SellerHome() {
@@ -25,6 +26,8 @@ function Dashboard() {
   const [range, setRange] = useState(30);
   const q = useQuery({ queryKey: ['seller-dashboard', range], queryFn: () => api.sellerDashboard(range) });
   const d = q.data;
+  const planPayments = sellsPlans(d?.seller.google_billing);
+  useLostPurchases();
   const actions: { icon: string; label: string; href?: Href; onPress?: () => void; badge?: number }[] = [
     { icon: 'add_box', label: 'Add product', href: { pathname: '/seller/products/[id]', params: { id: 'new' } } },
     { icon: 'inventory_2', label: 'Products & stock', href: '/seller/products' },

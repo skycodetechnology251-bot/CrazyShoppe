@@ -63,7 +63,7 @@ All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 | Cart | Server-priced cart (stock, variants, coupons, shipping per maker, tax), coupon box, price details |
 | Checkout | Contact, delivery or local pickup, measurements for bespoke items, payment methods enabled on the website |
 | Pay | Razorpay Checkout inside the app (UPI apps open outside), verified by the server; Route splits to vendors happen on the server |
-| Seller → Plan & payment | Choose, pay for (Razorpay), renew and cancel the shop's subscription plan. Needs website 1.34.0. Left out of the Google Play build: see `EXPO_PUBLIC_PLAN_PAYMENTS` in `src/lib/plans.ts` |
+| Seller → Plan & payment | Choose, pay for (Razorpay), renew and cancel the shop's subscription plan. Needs website 1.34.0. In the Google Play build, Google's own screen asks: Google Play or Razorpay (`src/lib/google-play.ts`, needs website 1.35.0 and Admin → Subscription plans → Google Play; until then it shows the plan only). See `EXPO_PUBLIC_PLAN_PAYMENTS` in `src/lib/plans.ts` |
 | Orders / Order | Order list, status tracker, timeline, items with tailor stage and tracking, totals, pay-now for unpaid online orders |
 | Account | Sign in / register, profile and address, notifications, sign out |
 

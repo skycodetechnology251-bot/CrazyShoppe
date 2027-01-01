@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { getApiUrl } from './config';
 import { toQuery } from './format';
+import { planMode } from './plans';
 import type { RazorpayResult } from './razorpay';
 import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
@@ -8,6 +9,9 @@ import type {
   SellerSetup, SellerStatus, GstLookup, SellerDashboard, SellerProductRow, SellerProductDetail, SellerSalesStats, ProductFormMeta, SellerOrderRow, SellerOrderDetail,
   Courier, Earnings, SellerConversation, TailorSetup, TailorStatus, SellerType, PriceAdvice, PriceAlert, PayoutDetail, PlanPaymentStart, SellerPlanState,
 } from './types';
+
+/** The app from Google Play pays for plans through Google's screen; the website answers with Google's product. */
+const planStore = planMode === 'google' ? { store: 'google' } : {};
 
 /** A picked photo or document to upload. */
 export interface PickedFile {
@@ -223,8 +227,10 @@ export const api = {
   sellerPayout: () => post<{ ok: boolean; message: string }>('/seller/payouts'),
   sellerPayoutDetail: (id: number | string) => get<PayoutDetail>(`/seller/payouts/${id}`),
   sellerPlan: () => get<SellerPlanState>('/seller/plan'),
-  sellerPlanChoose: (plan_id: number, billing_cycle: string) => post<PlanPaymentStart>('/seller/plan', { plan_id, billing_cycle }),
-  sellerPlanPay: (invoice: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/pay`),
+  sellerPlanChoose: (plan_id: number, billing_cycle: string) => post<PlanPaymentStart>('/seller/plan', { plan_id, billing_cycle, ...planStore }),
+  sellerPlanPay: (invoice: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/pay`, planStore),
+  sellerPlanRazorpayChosen: (invoice: string, token: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/razorpay-chosen`, { token }),
+  sellerPlanGooglePurchase: (token: string) => post<SellerPlanState & { message: string; paid: boolean; state: 'paid' | 'pending' | 'returned' }>('/seller/plan/google-purchase', { token }),
   sellerPlanVerify: (invoice: string, r: RazorpayResult) => post<SellerPlanState & { message: string; paid: boolean }>(`/seller/plan/invoices/${enc(invoice)}/verify`, r),
   sellerPlanCheck: (invoice: string) => post<SellerPlanState & { message: string; paid: boolean }>(`/seller/plan/invoices/${enc(invoice)}/check`),
   sellerPlanAct: (what: 'trial' | 'cancel' | 'resume' | 'auto-renew', d: Record<string, unknown> = {}) => post<SellerPlanState & { message: string | null; url?: string }>(`/seller/plan/${what}`, d),

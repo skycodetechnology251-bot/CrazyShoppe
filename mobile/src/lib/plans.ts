@@ -1,14 +1,19 @@
 import type { PlanOffer, SellerPlanState } from './types';
 
 /**
- * Can sellers pay for their plan in this build? The build for Google Play is made with EXPO_PUBLIC_PLAN_PAYMENTS=off,
- * because Google Play doesn't allow a seller subscription to be sold in the app through Razorpay alone, or a link to pay for it elsewhere.
- * That build shows the running plan and nothing to buy.
+ * How sellers pay for their plan in this build (EXPO_PUBLIC_PLAN_PAYMENTS):
+ *   on      with Razorpay. The APK you share yourself.
+ *   google  Google's own screen asks: Google Play or Razorpay. The .aab for Google Play, which doesn't allow Razorpay alone. It sells
+ *           plans only while the website says that this is set up (Admin → Subscription plans → Google Play).
+ *   off     nothing to buy, only the running plan.
  */
-export const planPayments = process.env.EXPO_PUBLIC_PLAN_PAYMENTS !== 'off';
+export const planMode: 'on' | 'google' | 'off' = process.env.EXPO_PUBLIC_PLAN_PAYMENTS === 'off' ? 'off' : process.env.EXPO_PUBLIC_PLAN_PAYMENTS === 'google' ? 'google' : 'on';
 
 /** A mark in the finished app that the GitHub build reads to make sure each file got the right version. */
-export const planBuild = process.env.EXPO_PUBLIC_PLAN_PAYMENTS === 'off' ? 'cs-plan-payments-off' : 'cs-plan-payments-on';
+export const planBuild = process.env.EXPO_PUBLIC_PLAN_PAYMENTS === 'off' ? 'cs-plan-payments-off' : process.env.EXPO_PUBLIC_PLAN_PAYMENTS === 'google' ? 'cs-plan-payments-google' : 'cs-plan-payments-on';
+
+/** May this app sell plans? `google` is what the website says about Google Play billing; older websites say nothing. */
+export const sellsPlans = (google: boolean | undefined, mode = planMode) => mode === 'on' || (mode === 'google' && google === true);
 
 type PlanPrices = { price_monthly: number; price_quarterly?: number; price_yearly: number };
 export const isFreePlan = (p: PlanPrices) => p.price_monthly <= 0 && !(p.price_quarterly ?? 0) && p.price_yearly <= 0;

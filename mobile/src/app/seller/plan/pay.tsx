@@ -8,14 +8,18 @@ import { BackBar } from '@/components/TopBar';
 import { Button, Card, Empty, Loading, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { money } from '@/lib/format';
-import { planPayments } from '@/lib/plans';
+import { buyWithGoogle, lostPurchases } from '@/lib/google-play';
+import { planMode } from '@/lib/plans';
 import type { RazorpayResult } from '@/lib/razorpay';
-import type { PlanInvoice, RazorpayPayment } from '@/lib/types';
+import type { GoogleOffer, PlanInvoice, RazorpayPayment } from '@/lib/types';
 import { colors, space } from '@/theme';
 
-/** Pays one plan invoice with Razorpay. The plan starts when the website has checked the payment. */
+/**
+ * Pays one plan invoice, with Razorpay, or in the app from Google Play the way the seller picks on Google's screen.
+ * The plan starts when the website has checked the payment.
+ */
 export default function PayPlan() {
-  if (!planPayments) return <Redirect href="/seller/plan" />;
+  if (planMode === 'off') return <Redirect href="/seller/plan" />;
   return (
     <SellerGate>
       <Pay />
@@ -23,7 +27,7 @@ export default function PayPlan() {
   );
 }
 
-type Step = 'starting' | 'paying' | 'checking' | 'stopped' | 'paid';
+type Step = 'starting' | 'google' | 'paying' | 'checking' | 'stopped' | 'paid';
 
 function Pay() {
   const { invoice } = useLocalSearchParams<{ invoice: string }>();
@@ -35,6 +39,35 @@ function Pay() {
   const [message, setMessage] = useState<string | null>(null);
   const id = useRef(invoice); // an upgrade from an earlier day gets a new invoice
 
+  const paid = useCallback(() => {
+    for (const k of ['seller-plan', 'seller-dashboard', 'seller-status', 'seller-product-form']) qc.invalidateQueries({ queryKey: [k] });
+    setStep('paid');
+  }, [qc]);
+
+  const google = useCallback(async (offer: GoogleOffer) => {
+    setStep('google');
+    const r = await buyWithGoogle(offer);
+    if (r.kind === 'stopped') {
+      setMessage(r.message);
+      return setStep('stopped');
+    }
+    setStep(r.kind === 'razorpay' ? 'starting' : 'checking');
+    try {
+      if (r.kind === 'razorpay') {
+        const pay = await api.sellerPlanRazorpayChosen(id.current, r.token);
+        setPayment(pay.payment);
+        setMessage(pay.message);
+        return setStep(pay.payment ? 'paying' : 'stopped');
+      }
+      const done = await api.sellerPlanGooglePurchase(r.token);
+      if (done.paid) return paid();
+      setMessage(done.message);
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : 'We could not reach the shop. If you paid, your plan starts when you open this page again with a connection. Do not pay twice.');
+    }
+    setStep('stopped');
+  }, [paid]);
+
   const load = useCallback(async () => {
     try {
       const r = await api.sellerPlanPay(id.current);
@@ -42,6 +75,7 @@ function Pay() {
         setInv(r.invoice);
         id.current = String(r.invoice.id);
       }
+      if (r.google) return await google(r.google);
       setPayment(r.payment);
       setMessage(r.message);
       setStep(r.payment ? 'paying' : 'stopped');
@@ -49,7 +83,7 @@ function Pay() {
       setMessage(e instanceof ApiError ? e.message : 'Could not start the payment.');
       setStep('stopped');
     }
-  }, []);
+  }, [google]);
 
   useEffect(() => {
     load();
@@ -60,15 +94,13 @@ function Pay() {
     load();
   };
 
-  const paid = () => {
-    for (const k of ['seller-plan', 'seller-dashboard', 'seller-status', 'seller-product-form']) qc.invalidateQueries({ queryKey: [k] });
-    setStep('paid');
-  };
-
-  /** Asks the website, which asks Razorpay: the money may have been taken although the app was not told. */
+  /** Asks the website, which asks Razorpay, and Google about purchases it may have missed: the money may have been taken although the app was not told. */
   const check = async (why: string) => {
     setStep('checking');
     try {
+      for (const token of await lostPurchases().catch(() => [])) {
+        if ((await api.sellerPlanGooglePurchase(token).catch(() => null))?.paid) return paid();
+      }
       const r = await api.sellerPlanCheck(id.current);
       if (r.paid) return paid();
       setMessage(why);
@@ -95,13 +127,13 @@ function Pay() {
       <BackBar title="Pay for your plan" />
       {step === 'paying' && payment && Platform.OS !== 'web' ? (
         <RazorpayCheckout payment={payment} onSuccess={success} onStop={check} />
-      ) : step === 'starting' || step === 'checking' ? (
+      ) : step === 'starting' || step === 'google' || step === 'checking' ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Loading />
-          <T v="bodyMd" color={colors.onSurfaceVariant}>{step === 'checking' ? 'Confirming your payment…' : 'Starting secure payment…'}</T>
+          <T v="bodyMd" color={colors.onSurfaceVariant}>{step === 'checking' ? 'Confirming your payment…' : step === 'google' ? 'Choose how to pay on Google\'s screen…' : 'Starting secure payment…'}</T>
         </View>
       ) : step === 'paid' ? (
-        <Empty icon="check_circle" title="Payment received" body={inv ? `${money(inv.total)} paid. ${inv.purpose === 'next' ? 'Your new plan starts when the current one ends.' : 'Your plan is running.'}` : 'Your plan is running.'} action="See my plan" onAction={back} />
+        <Empty icon="check_circle" title="Payment received" body={inv ? `${planMode === 'google' ? '' : `${money(inv.total)} paid. `}${inv.purpose === 'next' ? 'Your new plan starts when the current one ends.' : 'Your plan is running.'}` : 'Your plan is running.'} action="See my plan" onAction={back} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
           {inv ? (
@@ -113,7 +145,7 @@ function Pay() {
           ) : null}
           <Empty icon="error_outline" title="Payment not completed" body={Platform.OS === 'web' && step === 'paying' ? 'Online payment opens in the Android or iOS app.' : message ?? undefined} />
           <Button kind="buy" title="Try again" onPress={again} />
-          <Button kind="outline" title="I have paid, check again" onPress={() => check('Razorpay has not confirmed a payment for this invoice yet.')} />
+          <Button kind="outline" title="I have paid, check again" onPress={() => check(planMode === 'google' ? 'No payment for this invoice is confirmed yet.' : 'Razorpay has not confirmed a payment for this invoice yet.')} />
           <Button kind="ghost" title="Pay later" onPress={back} />
         </ScrollView>
       )}
