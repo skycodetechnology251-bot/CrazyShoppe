@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SellerGate, StatusPill } from '@/components/SellerBits';
@@ -9,8 +8,8 @@ import { StatusBanner } from '@/components/SellerForms';
 import { BackBar } from '@/components/TopBar';
 import { Button, Chip, ErrorState, Icon, Loading, T } from '@/components/ui';
 import { api } from '@/lib/api';
-import { getSiteUrl } from '@/lib/config';
 import { money, shortDate } from '@/lib/format';
+import { planPayments } from '@/lib/plans';
 import { colors, radius, space } from '@/theme';
 
 export default function SellerHome() {
@@ -33,6 +32,7 @@ function Dashboard() {
     { icon: 'forum', label: 'Chats', href: '/seller/inbox', badge: d?.stats.unread_messages },
     { icon: 'account_balance_wallet', label: 'Earnings', href: '/seller/earnings' },
     { icon: 'price_check', label: 'Price alerts', href: '/seller/price-alerts', badge: d?.stats.price_alerts },
+    { icon: 'workspace_premium', label: planPayments ? 'Plan & payment' : 'My plan', href: '/seller/plan' },
     { icon: 'verified_user', label: 'Verification', href: '/seller/verification' },
   ];
   if (d?.seller.approved) actions.push({ icon: 'storefront', label: 'View my shop', onPress: () => router.push({ pathname: '/store/[slug]', params: { slug: d.seller.slug } }) });
@@ -59,6 +59,13 @@ function Dashboard() {
             <Pressable style={st.notice} onPress={() => router.push('/seller/bank')}>
               <Icon name="account_balance" color={colors.warning} />
               <T v="bodyMd" style={{ flex: 1 }}>Add your bank account and ID cards so you can be paid.</T>
+              <Icon name="chevron_right" color={colors.outline} />
+            </Pressable>
+          ) : null}
+          {planPayments && d.seller.plan_due ? (
+            <Pressable style={st.notice} onPress={() => router.push('/seller/plan')}>
+              <Icon name="workspace_premium" color={colors.warning} />
+              <T v="bodyMd" style={{ flex: 1 }}>{d.seller.plan_due.description}: {money(d.seller.plan_due.total)} to pay. It starts once it is paid.</T>
               <Icon name="chevron_right" color={colors.outline} />
             </Pressable>
           ) : null}
@@ -103,9 +110,9 @@ function Dashboard() {
             <View style={st.card}>
               <View style={st.cardHead}><T v="titleMd">{d.seller.plan.name} plan</T><T v="labelLg" color={colors.success}>No commission</T></View>
               <T v="bodySm" color={colors.onSurfaceVariant}>
-                {[d.seller.plan.product_limit ? `${d.stats.listings} of ${d.seller.plan.product_limit} products` : `${d.stats.listings} products, no limit`, d.seller.plan_expires_at ? `renews by ${shortDate(d.seller.plan_expires_at)}` : null].filter(Boolean).join(' · ')}
+                {[d.seller.plan.product_limit ? `${d.stats.listings} of ${d.seller.plan.product_limit} products` : `${d.stats.listings} products, no limit`, d.seller.plan_expires_at ? `${planPayments ? 'renews by' : 'until'} ${shortDate(d.seller.plan_expires_at)}` : null].filter(Boolean).join(' · ')}
               </T>
-              <Button small kind="ghost" icon="open_in_new" title="Change or pay for my plan" onPress={() => WebBrowser.openBrowserAsync(`${getSiteUrl()}/vendor/subscription`)} />
+              <Button small kind="ghost" icon="workspace_premium" title={planPayments ? 'Change or pay for my plan' : 'See my plan'} onPress={() => router.push('/seller/plan')} />
             </View>
           ) : null}
 

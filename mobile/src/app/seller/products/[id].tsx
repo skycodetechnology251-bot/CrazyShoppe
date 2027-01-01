@@ -10,6 +10,7 @@ import { BackBar } from '@/components/TopBar';
 import { Button, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
 import { api, ApiError, type PickedFile } from '@/lib/api';
 import type { ProductFormMeta, SellerProductDetail } from '@/lib/types';
+import { planPayments } from '@/lib/plans';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function SellerProductScreen() {
@@ -144,7 +145,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
             ) : null}
           </View>
         ) : null}
-        {atLimit ? <Section title="Product limit reached" icon="block"><T v="bodyMd" color={colors.error}>Your plan allows {meta.product_limit} products. Upgrade your plan on the website to add more.</T></Section> : null}
+        {atLimit ? <Section title="Product limit reached" icon="block"><T v="bodyMd" color={colors.error}>Your plan allows {meta.product_limit} products.{planPayments ? ' Choose a bigger plan to add more.' : ''}</T>{planPayments ? <Button small title="See plans" icon="workspace_premium" onPress={() => router.push('/seller/plan')} /> : null}</Section> : null}
 
         <Section title="Photos" icon="photo_library" sub="A clear main photo on a plain background sells best. Add up to 8 more.">
           <FilePick label="Main photo" value={image} onChange={setImage} pdf={false} existing={initial?.image ?? null} error={err?.field('image')} hint="Square photos look best" />

@@ -456,6 +456,59 @@ export interface Plan {
   is_popular: boolean;
 }
 
+/* The shop's subscription plan and its payment (website 1.34.0). */
+export interface PlanOffer extends Plan {
+  free: boolean;
+  current: boolean;
+  trial_days: number;
+  offer: { label: string; percent: number; ends_at: string | null } | null;
+  cycles: { key: string; label: string; months: number; price: number; sale_price: number }[];
+}
+
+export interface PlanInvoice {
+  id: number;
+  number: string;
+  description: string;
+  status: 'unpaid' | 'paid' | 'cancelled' | string;
+  purpose: 'start' | 'renew' | 'upgrade' | 'next' | string | null;
+  plan_id: number | null;
+  billing_cycle: string | null;
+  lines: { name: string; total: number }[];
+  tax: number;
+  total: number;
+  issued_at: string | null;
+  paid_at: string | null;
+}
+
+export interface SellerPlanState {
+  current: {
+    plan: Plan | null;
+    billing_cycle: string;
+    free: boolean;
+    expires_at: string | null;
+    on_trial: boolean;
+    in_grace: boolean;
+    grace_ends_at: string | null;
+    expired: boolean;
+    next: { name: string; paid: boolean } | null;
+    can_cancel: boolean;
+    can_resume: boolean;
+    auto_renew: 'on' | 'waiting' | 'off' | null;
+  };
+  plans: PlanOffer[];
+  cycles: { key: string; label: string }[];
+  tax_rate: number;
+  online_payment: boolean;
+  due: PlanInvoice | null;
+  invoices: PlanInvoice[];
+}
+
+export interface PlanPaymentStart {
+  message: string | null;
+  invoice?: PlanInvoice;
+  payment: RazorpayPayment | null;
+}
+
 export interface SellerSetup {
   seller_types: { key: SellerType; label: string }[];
   business_types: string[];
@@ -507,6 +560,8 @@ export interface SellerStatus {
   bank: BankStatus;
   plan: Plan | null;
   plan_expires_at: string | null;
+  /** A chosen plan that is not paid yet (website 1.34.0). */
+  plan_due?: PlanInvoice | null;
   /** The shop's page on the marketplace, to share. */
   web_url: string | null;
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { api, ApiError, type PickedFile } from '@/lib/api';
 import { money } from '@/lib/format';
+import { isFreePlan } from '@/lib/plans';
 import type { Plan, SellerSetup, SellerStatus } from '@/lib/types';
 import { colors, radius, space } from '@/theme';
 import { Check, FilePick, Options, Section } from './FormBits';
@@ -122,7 +123,7 @@ export function BankFields({ form, status, error }: { form: ReturnType<typeof us
 
 /** Paid plans: the month price, plus the quarter and year prices when set. */
 export function planPrices(p: Plan): string | null {
-  if (p.price_monthly <= 0 && !(p.price_quarterly ?? 0) && p.price_yearly <= 0) return null;
+  if (isFreePlan(p)) return null;
   return [
     p.price_quarterly ? `${money(p.price_quarterly)} a quarter` : null,
     p.price_yearly > 0 ? `${money(p.price_yearly)} a year` : null,
@@ -136,7 +137,7 @@ export function PlanPicker({ plans, value, onChange, error }: { plans: Plan[]; v
       {plans.map((p) => {
         const on = p.id === value;
         const all = open === p.id;
-        const free = p.price_monthly <= 0 && !(p.price_quarterly ?? 0) && p.price_yearly <= 0;
+        const free = isFreePlan(p);
         const more = planPrices(p);
         return (
           <Pressable key={p.id} onPress={() => onChange(p.id)} style={[st.plan, on && st.planOn]} accessibilityRole="radio" accessibilityState={{ selected: on }}>

@@ -1,42 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { Platform, View } from 'react-native';
+import { RazorpayCheckout } from '@/components/RazorpayCheckout';
 import { BackBar } from '@/components/TopBar';
 import { Button, Empty, Loading, T } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import type { RazorpayResult } from '@/lib/razorpay';
 import type { RazorpayPayment } from '@/lib/types';
 import { colors, space } from '@/theme';
-
-/** Razorpay Checkout page loaded inside the app; the result goes back to the server to be verified. */
-function checkoutHtml(p: RazorpayPayment) {
-  const options = {
-    key: p.key_id,
-    order_id: p.razorpay_order_id,
-    amount: p.amount,
-    currency: p.currency,
-    name: p.name,
-    description: p.description,
-    prefill: p.prefill,
-    theme: { color: colors.header },
-  };
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{font-family:-apple-system,Roboto,sans-serif;background:#F8F1E5;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#5E5243}</style></head>
-<body><p>Opening secure payment…</p>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script>
-  function send(m){ window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
-  var o = ${JSON.stringify(options)};
-  o.handler = function (r) { send({ type: 'success', response: r }); };
-  o.modal = { ondismiss: function () { send({ type: 'dismissed' }); }, confirm_close: true };
-  try {
-    var rzp = new Razorpay(o);
-    rzp.on('payment.failed', function (r) { send({ type: 'failed', error: (r && r.error && r.error.description) || 'Payment failed' }); });
-    rzp.open();
-  } catch (e) { send({ type: 'failed', error: 'Could not load Razorpay: ' + e.message }); }
-</script></body></html>`;
-}
 
 export default function Pay() {
   const { number, payment: raw } = useLocalSearchParams<{ number: string; payment?: string }>();
@@ -77,26 +49,19 @@ export default function Pay() {
     router.replace({ pathname: '/orders/[number]', params: { number, placed: '1' } });
   }, [number, qc, router]);
 
-  const onMessage = async (e: WebViewMessageEvent) => {
-    let m: { type: string; response?: any; error?: string };
+  const onSuccess = async (r: RazorpayResult) => {
+    setStatus('verifying');
     try {
-      m = JSON.parse(e.nativeEvent.data);
-    } catch {
-      return;
-    }
-    if (m.type === 'success') {
-      setStatus('verifying');
-      try {
-        await api.verify(number, m.response);
-        done();
-      } catch (err) {
-        setStatus('stopped');
-        setMessage(err instanceof ApiError ? err.message : 'We could not confirm the payment yet. If money was taken, it will show as paid in a few minutes.');
-      }
-    } else {
+      await api.verify(number, r);
+      done();
+    } catch (err) {
       setStatus('stopped');
-      setMessage(m.type === 'failed' ? m.error ?? 'Payment failed.' : 'Payment was not completed.');
+      setMessage(err instanceof ApiError ? err.message : 'We could not confirm the payment yet. If money was taken, it will show as paid in a few minutes.');
     }
+  };
+  const onStop = (why: string) => {
+    setStatus('stopped');
+    setMessage(why);
   };
 
   if (Platform.OS === 'web') {
@@ -112,25 +77,7 @@ export default function Pay() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <BackBar title={`Pay for ${number}`} />
       {status === 'paying' && payment ? (
-        <WebView
-          key={attempt}
-          originWhitelist={['*']}
-          source={{ html: checkoutHtml(payment), baseUrl: 'https://checkout.razorpay.com' }}
-          onMessage={onMessage}
-          javaScriptEnabled
-          domStorageEnabled
-          setSupportMultipleWindows={false}
-          startInLoadingState
-          renderLoading={() => <Loading style={{ position: 'absolute', inset: 0 }} />}
-          onShouldStartLoadWithRequest={(req) => {
-            // UPI apps (upi://, intent://, tez://, phonepe://…) open outside the WebView.
-            if (!/^(https?|about|data|blob):/i.test(req.url)) {
-              Linking.openURL(req.url).catch(() => {});
-              return false;
-            }
-            return true;
-          }}
-        />
+        <RazorpayCheckout key={attempt} payment={payment} onSuccess={onSuccess} onStop={onStop} />
       ) : status === 'verifying' || start.isPending ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
           <Loading />

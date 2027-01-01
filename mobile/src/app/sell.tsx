@@ -8,6 +8,7 @@ import { BackBar } from '@/components/TopBar';
 import { Button, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
 import { api, ApiError, type PickedFile } from '@/lib/api';
 import type { SellerSetup, SellerStatus, SellerType } from '@/lib/types';
+import { isFreePlan, planPayments } from '@/lib/plans';
 import { useAuth } from '@/store/auth';
 import { colors, radius, space } from '@/theme';
 
@@ -172,10 +173,12 @@ function StepVerify({ seller, setup }: { seller: SellerStatus; setup: SellerSetu
 
 function StepPlan({ seller, setup }: { seller: SellerStatus; setup: SellerSetup | undefined }) {
   const qc = useQueryClient();
-  const plans = setup?.plans ?? [];
+  // The Google Play build sells no plans: new shops start on the free one there.
+  const all = setup?.plans ?? [];
+  const plans = planPayments || !all.some(isFreePlan) ? all : all.filter(isFreePlan);
   const [plan, setPlan] = useState<number | null>(seller.plan?.id ?? plans[0]?.id ?? null);
   const picked = plans.find((p) => p.id === plan);
-  const paid = !!picked && (picked.price_monthly > 0 || (picked.price_quarterly ?? 0) > 0 || picked.price_yearly > 0);
+  const paid = !!picked && !isFreePlan(picked);
   const [skip, setSkip] = useState(false);
   const [agree, setAgree] = useState(false);
   const bank = useBankForm(seller);
@@ -191,7 +194,7 @@ function StepPlan({ seller, setup }: { seller: SellerStatus; setup: SellerSetup 
     <>
       <Section title="Choose your plan" icon="workspace_premium" sub="CrazyShoppe takes no commission on any plan. Plans differ in how many products, staff and extras you get.">
         <PlanPicker plans={plans} value={plan} onChange={setPlan} error={err?.field('plan_id')} />
-        {paid ? <T v="bodySm" color={colors.onSurfaceVariant}>A paid plan starts when its invoice is paid. Until then your shop runs on the Free plan.</T> : null}
+        {paid ? <T v="bodySm" color={colors.onSurfaceVariant}>You pay for this plan with Razorpay after sending your shop, under Seller panel → Plan & payment. Until then your shop runs on the Free plan.</T> : null}
       </Section>
       <Section title="Where should we pay you?" icon="account_balance" sub={`Earnings are paid to your bank account ${setup?.payout_hold_days ?? 15} days after each order is delivered.`}>
         <Check value={skip} onChange={setSkip}>Add my bank details later</Check>

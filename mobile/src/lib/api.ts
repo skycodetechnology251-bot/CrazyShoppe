@@ -1,11 +1,12 @@
 import { Platform } from 'react-native';
 import { getApiUrl } from './config';
 import { toQuery } from './format';
+import type { RazorpayResult } from './razorpay';
 import type {
   CartItemInput, Category, HomeResponse, Notification, Order, OrderSummary, Paged, ProductDetail, ProductsResponse,
   Quote, RazorpayPayment, ShopConfig, StoreCard, StoreDetail, StudioResponse, SuggestResponse, TailorCard, TailorDetail, User, Conversation, ChatMessage, OtpResponse,
   SellerSetup, SellerStatus, GstLookup, SellerDashboard, SellerProductRow, SellerProductDetail, SellerSalesStats, ProductFormMeta, SellerOrderRow, SellerOrderDetail,
-  Courier, Earnings, SellerConversation, TailorSetup, TailorStatus, SellerType, PriceAdvice, PriceAlert, PayoutDetail,
+  Courier, Earnings, SellerConversation, TailorSetup, TailorStatus, SellerType, PriceAdvice, PriceAlert, PayoutDetail, PlanPaymentStart, SellerPlanState,
 } from './types';
 
 /** A picked photo or document to upload. */
@@ -176,7 +177,7 @@ export const api = {
   quote: (items: CartItemInput[], coupon?: string | null) => post<Quote>('/cart/quote', { items, coupon: coupon || undefined }),
   checkout: (d: CheckoutInput) => post<{ order: Order; payment: RazorpayPayment | null; payment_error: string | null; issues: Quote['issues'] }>('/checkout', d),
   pay: (number: string) => post<{ payment: RazorpayPayment }>(`/orders/${encodeURIComponent(number)}/pay`),
-  verify: (number: string, r: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) =>
+  verify: (number: string, r: RazorpayResult) =>
     post<{ message: string; order: Order }>(`/orders/${encodeURIComponent(number)}/verify`, r),
   orders: (page = 1) => get<Paged<OrderSummary>>('/orders' + toQuery({ page })),
   order: (number: string) => get<{ data: Order }>(`/orders/${encodeURIComponent(number)}`),
@@ -221,6 +222,12 @@ export const api = {
   sellerEarnings: () => get<Earnings>('/seller/earnings'),
   sellerPayout: () => post<{ ok: boolean; message: string }>('/seller/payouts'),
   sellerPayoutDetail: (id: number | string) => get<PayoutDetail>(`/seller/payouts/${id}`),
+  sellerPlan: () => get<SellerPlanState>('/seller/plan'),
+  sellerPlanChoose: (plan_id: number, billing_cycle: string) => post<PlanPaymentStart>('/seller/plan', { plan_id, billing_cycle }),
+  sellerPlanPay: (invoice: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/pay`),
+  sellerPlanVerify: (invoice: string, r: RazorpayResult) => post<SellerPlanState & { message: string; paid: boolean }>(`/seller/plan/invoices/${enc(invoice)}/verify`, r),
+  sellerPlanCheck: (invoice: string) => post<SellerPlanState & { message: string; paid: boolean }>(`/seller/plan/invoices/${enc(invoice)}/check`),
+  sellerPlanAct: (what: 'trial' | 'cancel' | 'resume' | 'auto-renew', d: Record<string, unknown> = {}) => post<SellerPlanState & { message: string | null; url?: string }>(`/seller/plan/${what}`, d),
   sellerPriceAdvice: (p: { name?: string; category_id?: number | null; price?: number | null; barcode?: string; product_id?: number | null }) =>
     get<PriceAdvice>('/seller/price-advice' + toQuery(p)),
   sellerPriceAlerts: (status: 'new' | 'all' = 'new', page = 1) =>

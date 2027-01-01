@@ -76,10 +76,23 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
 
-      # Google Play takes an Android App Bundle (.aab), not an APK.
+      # Google Play takes an Android App Bundle (.aab), not an APK. Its payments policy doesn't allow seller plans to be sold
+      # with Razorpay alone, so this build shows the plan without prices or payment (mobile/src/lib/plans.ts).
+      # The app's code is the same Gradle input both times, so the first bundle and its caches are removed.
       - name: Build release App Bundle (Google Play)
         working-directory: mobile/android
-        run: ./gradlew bundleRelease --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
+        env:
+          EXPO_PUBLIC_PLAN_PAYMENTS: 'off'
+        run: |
+          rm -rf app/build/generated/assets/*undle* app/build/generated/assets/react "${TMPDIR:-/tmp}"/metro-* ../node_modules/.cache
+          ./gradlew bundleRelease --no-daemon --no-build-cache --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/gradle.log"; exit ${PIPESTATUS[0]}
+
+      - name: Check that plan payment is in the APK and not in the App Bundle
+        run: |
+          unzip -p android/app/build/outputs/apk/release/app-release.apk assets/index.android.bundle > "$RUNNER_TEMP/apk.bundle"
+          unzip -p android/app/build/outputs/bundle/release/app-release.aab base/assets/index.android.bundle > "$RUNNER_TEMP/aab.bundle"
+          grep -aq cs-plan-payments-on "$RUNNER_TEMP/apk.bundle" && ! grep -aq cs-plan-payments-off "$RUNNER_TEMP/apk.bundle"
+          grep -aq cs-plan-payments-off "$RUNNER_TEMP/aab.bundle" && ! grep -aq cs-plan-payments-on "$RUNNER_TEMP/aab.bundle"
 
       - name: Publish release
         env:

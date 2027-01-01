@@ -48,13 +48,14 @@ export function hrefFor(t: Target | null | undefined): Href | null {
     case 'seller_chat':
       return { pathname: '/seller/inbox/[id]', params: { id: t.value } };
     case 'seller':
-      return t.value === 'products' ? '/seller/products' : t.value === 'orders' ? '/seller/orders' : t.value === 'earnings' ? '/seller/earnings' : t.value === 'inbox' ? '/seller/inbox' : t.value === 'verification' ? '/seller/verification' : '/seller';
+      return t.value === 'products' ? '/seller/products' : t.value === 'orders' ? '/seller/orders' : t.value === 'earnings' ? '/seller/earnings' : t.value === 'inbox' ? '/seller/inbox' : t.value === 'verification' ? '/seller/verification' : t.value === 'subscription' ? '/seller/plan' : '/seller';
     case 'notifications':
       return '/notifications';
     case 'url':
       // Seller pages the website links to that the app also has (the website sends these as plain links).
       if (typeof t.value === 'string' && /\/vendor\/price-alerts\/?(\?.*)?$/.test(t.value)) return '/seller/price-alerts';
       if (typeof t.value === 'string' && /\/vendor\/payouts\/?(\?.*)?$/.test(t.value)) return '/seller/earnings';
+      if (typeof t.value === 'string' && /\/vendor\/subscription(\/.*)?$/.test(t.value)) return '/seller/plan';
       return null;
     default:
       return null;
