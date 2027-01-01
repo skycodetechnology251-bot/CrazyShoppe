@@ -16,6 +16,7 @@ import { findVariant } from '@/lib/cartLogic';
 import { plainText, shortDate } from '@/lib/format';
 import { useMoney } from '@/lib/hooks';
 import type { ProductDetail, TailorCard } from '@/lib/types';
+import { perUnit } from '@/lib/units';
 import { useAuth } from '@/store/auth';
 import { useCart } from '@/store/cart';
 import { colors, fonts, radius, space } from '@/theme';
@@ -68,6 +69,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const tier = [...tiers].reverse().find((t) => qty >= t.min_qty);
   // Same rule as the website: the bulk discount applies to the chosen size/colour's price too.
   const price = tier && p.price > 0 ? Math.round(Math.min(basePrice, (basePrice * tier.price) / p.price) * 100) / 100 : basePrice;
+  const per = perUnit(p.unit, p.sizes.length > 0);
   const soldOut = stock < 1;
   const sizeAvailable = (s: string) => p.variants.some((v) => v.size === s && v.stock > 0 && (!color || !v.color || v.color === color));
   const colorAvailable = (c: string) => p.variants.some((v) => v.color === c && v.stock > 0 && (!size || !v.size || v.size === size));
@@ -112,7 +114,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
     ? [['Category', cat.main_category.name], ...(cat.subcategory ? [['Sub-category', cat.subcategory.name] as [string, string]] : [])]
     : [];
   const crumbs = cat?.main_category ? [cat.main_category, ...(cat.subcategory ? [cat.subcategory] : [])] : cat ? [{ name: cat.name, slug: cat.slug }] : [];
-  const specs = [...catRows, ...Object.entries(p.specs ?? {}), ...(p.attributes ?? []).map((a) => [a.label, a.value] as [string, string])];
+  const specs = [...catRows, ...(p.unit_name ? [['Unit', p.unit_name] as [string, string]] : []), ...Object.entries(p.specs ?? {}), ...(p.attributes ?? []).map((a) => [a.label, a.value] as [string, string])];
 
   const chat = async () => {
     if (!p.store) return;
@@ -180,10 +182,10 @@ function ProductBody({ p }: { p: ProductDetail }) {
             </View>
           ) : null}
           <T v="titleLg">{p.name}</T>
-          <Price price={price} compare={p.compare_price} percent={p.discount_percent} size="lg" />
+          <Price price={price} compare={p.compare_price} percent={p.discount_percent} per={per} size="lg" />
           {p.compare_price && p.compare_price > price ? <T v="bodySm" color={colors.success}>You save {money(p.compare_price - price)}</T> : null}
           {p.badge ? <View style={st.badge}><T v="labelSm" color={colors.tertiary}>{p.badge}</T></View> : null}
-          {minQty > 1 ? <T v="labelMd" color={colors.secondary}>Minimum order: {minQty} pieces</T> : null}
+          {minQty > 1 ? <T v="labelMd" color={colors.secondary}>Minimum order: {minQty} {(per && p.unit_name?.replace(/ \(.*/, '').toLowerCase()) || 'pieces'}</T> : null}
           <T v="bodySm" color={soldOut ? colors.error : stock <= 5 ? colors.warning : colors.success}>
             {soldOut ? 'Sold out' : stock <= 5 ? `Hurry, only ${stock} left` : 'In stock'}
           </T>
@@ -250,7 +252,7 @@ function ProductBody({ p }: { p: ProductDetail }) {
         {tiers.length ? (
           <View style={st.block}>
             <T v="titleSm">Bulk prices</T>
-            <View style={st.tierRow}><T v="labelMd" color={colors.onSurfaceVariant} style={{ flex: 1 }}>Quantity</T><T v="labelMd" color={colors.onSurfaceVariant}>Price per piece</T></View>
+            <View style={st.tierRow}><T v="labelMd" color={colors.onSurfaceVariant} style={{ flex: 1 }}>Quantity</T><T v="labelMd" color={colors.onSurfaceVariant}>Price per {per ?? 'piece'}</T></View>
             <View style={[st.tierRow, !tier && st.tierOn]}><T v="bodyMd" style={{ flex: 1 }}>{minQty}{tiers[0] ? `–${tiers[0].min_qty - 1}` : '+'}</T><T v="labelLg">{money(p.price)}</T></View>
             {tiers.map((t, i) => (
               <View key={t.min_qty} style={[st.tierRow, tier?.min_qty === t.min_qty && st.tierOn]}>

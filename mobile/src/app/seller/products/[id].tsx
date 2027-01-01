@@ -7,10 +7,11 @@ import { Check, FilePick, FormError, Options, Section } from '@/components/FormB
 import { PriceHelp } from '@/components/PriceHelp';
 import { SellerGate, StatusPill } from '@/components/SellerBits';
 import { BackBar } from '@/components/TopBar';
-import { Button, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
+import { Button, Chip, ErrorState, Field, Icon, Loading, T } from '@/components/ui';
 import { api, ApiError, type PickedFile } from '@/lib/api';
 import type { ProductFormMeta, SellerProductDetail } from '@/lib/types';
 import { planMode } from '@/lib/plans';
+import { perUnit, suggestedSizes, wrongSizes, type FormCategory } from '@/lib/units';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function SellerProductScreen() {
@@ -49,6 +50,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
   const [f, setF] = useState({
     name: initial?.name ?? '',
     category_id: initial?.category_id ?? null as number | null,
+    unit: initial?.unit ?? meta.categories.find((c) => c.id === initial?.category_id)?.default_unit ?? null as string | null,
     description: (initial?.description ?? '').replace(/<[^>]+>/g, ''),
     price: initial ? String(initial.price) : '',
     compare_price: initial?.compare_price != null ? String(initial.compare_price) : '',
@@ -74,6 +76,15 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const category = meta.categories.find((c) => c.id === f.category_id) ?? null;
   const variantMode = category?.variants ?? 'size_color';
+  const sameCategory = !!initial && f.category_id === initial.category_id;
+  const categoryUnits = category?.units ?? [];
+  // A saved unit that the category no longer lists can stay on its product.
+  const units = sameCategory && initial.unit && categoryUnits.length && !categoryUnits.some((u) => u.key === initial.unit) ? [{ key: initial.unit, name: initial.unit }, ...categoryUnits] : categoryUnits;
+  const savedSizes = sameCategory ? initial.variants.map((v) => v.size ?? '').filter(Boolean) : [];
+  const sizes = variantMode === 'color' || variantMode === 'none' ? [] : variants.map((v) => String(v.size ?? '')).filter((s) => s.trim());
+  const badSizes = wrongSizes(category, sizes, savedSizes);
+  const moreSizes = variantMode === 'color' || variantMode === 'none' ? [] : suggestedSizes(category, sizes).slice(0, 14);
+  const per = perUnit(f.unit, sizes.length > 0);
   const usesVariants = variants.some((v) => v.size || v.color);
   const keptGallery = (initial?.gallery ?? []).filter((g) => !removeGallery.includes(g.path));
 
@@ -81,6 +92,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
     action,
     name: f.name.trim(),
     category_id: f.category_id,
+    unit: f.unit ?? undefined,
     description: f.description.trim() || undefined,
     price: f.price.trim(),
     compare_price: numOrUndef(f.compare_price),
@@ -129,7 +141,19 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
   });
   const err = save.error instanceof ApiError ? save.error : null;
   const atLimit = !initial && !!meta.product_limit && meta.products_count >= meta.product_limit;
-  const ready = !!f.name.trim() && !!f.category_id && !!f.price.trim() && (!!initial?.image || !!image) && !atLimit;
+  const ready = !!f.name.trim() && !!f.category_id && !!f.price.trim() && (!!initial?.image || !!image) && !atLimit && !badSizes.length;
+
+  const pickCategory = (c: FormCategory) => {
+    // Another category brings its own usual unit. The product's own category brings back the saved one.
+    if (c.id !== f.category_id) setF({ ...f, category_id: c.id, unit: (c.id === initial?.category_id && initial.unit) || c.default_unit || null });
+    setCatOpen(false);
+    if (c.variants === 'none') setVariants([]);
+  };
+  // Fills the first row that has no size yet, otherwise adds a row.
+  const addSize = (size: string) => {
+    const empty = variants.findIndex((v) => !String(v.size ?? '').trim());
+    setVariants(empty >= 0 ? variants.map((v, i) => (i === empty ? { ...v, size } : v)) : [...variants, { key: nextKey(), id: null, size, color: '', color_hex: '', sku: '', price: '', stock: '' }]);
+  };
 
   const sorted = useMemo(() => [...meta.categories].sort((a, b) => a.name.localeCompare(b.name)), [meta.categories]);
 
@@ -179,7 +203,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
             {catOpen ? (
               <ScrollView style={st.catList} nestedScrollEnabled>
                 {sorted.map((c) => (
-                  <Pressable key={c.id} onPress={() => { setF({ ...f, category_id: c.id }); setCatOpen(false); if (c.variants === 'none') setVariants([]); }} style={[st.catItem, c.id === f.category_id && { backgroundColor: colors.surfaceContainer }]}>
+                  <Pressable key={c.id} onPress={() => pickCategory(c)} style={[st.catItem, c.id === f.category_id && { backgroundColor: colors.surfaceContainer }]}>
                     <T v="bodyMd">{c.name}</T>
                   </Pressable>
                 ))}
@@ -216,8 +240,11 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
         ) : null}
 
         <Section title="Price" icon="sell">
+          {units.length ? (
+            <Options label="Sold by" value={f.unit} onChange={(v) => setF({ ...f, unit: v })} options={units.map((u) => ({ value: u.key, label: u.name }))} error={err?.field('unit')} />
+          ) : null}
           <View style={st.two}>
-            <View style={{ flex: 1 }}><Field label="Selling price (₹)" value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" error={err?.field('price')} /></View>
+            <View style={{ flex: 1 }}><Field label={per ? `Price per ${per} (₹)` : 'Selling price (₹)'} value={f.price} onChangeText={set('price')} keyboardType="decimal-pad" error={err?.field('price')} /></View>
             <View style={{ flex: 1 }}><Field label="MRP (optional)" value={f.compare_price} onChangeText={set('compare_price')} keyboardType="decimal-pad" error={err?.field('compare_price')} /></View>
           </View>
           <PriceHelp name={f.name} categoryId={f.category_id} price={f.price} productId={initial?.id ?? null} onUse={(v) => setF({ ...f, price: String(v) })} />
@@ -242,13 +269,22 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
               </T>
               {variants.map((v, i) => (
                 <View key={v.key} style={st.variant}>
-                  {variantMode !== 'color' ? <TextInput style={[st.cell, { flex: 1 }]} value={String(v.size ?? '')} onChangeText={(x) => setVariants(variants.map((r, j) => (j === i ? { ...r, size: x } : r)))} placeholder="Size" placeholderTextColor={colors.outline} /> : null}
+                  {variantMode !== 'color' ? <TextInput style={[st.cell, { flex: 1 }, badSizes.includes(String(v.size ?? '').trim()) && { borderColor: colors.error }]} value={String(v.size ?? '')} onChangeText={(x) => setVariants(variants.map((r, j) => (j === i ? { ...r, size: x } : r)))} placeholder="Size" placeholderTextColor={colors.outline} /> : null}
                   {variantMode !== 'size' ? <TextInput style={[st.cell, { flex: 1 }]} value={String(v.color ?? '')} onChangeText={(x) => setVariants(variants.map((r, j) => (j === i ? { ...r, color: x } : r)))} placeholder="Colour" placeholderTextColor={colors.outline} /> : null}
                   <TextInput style={[st.cell, { width: 64 }]} value={String(v.stock ?? '')} onChangeText={(x) => setVariants(variants.map((r, j) => (j === i ? { ...r, stock: x.replace(/\D+/g, '') } : r)))} placeholder="Stock" keyboardType="number-pad" placeholderTextColor={colors.outline} />
                   <TextInput style={[st.cell, { width: 74 }]} value={String(v.price ?? '')} onChangeText={(x) => setVariants(variants.map((r, j) => (j === i ? { ...r, price: x } : r)))} placeholder="₹ (opt.)" keyboardType="decimal-pad" placeholderTextColor={colors.outline} />
                   <Pressable onPress={() => setVariants(variants.filter((_, j) => j !== i))} hitSlop={8} style={st.rowX}><Icon name="delete" color={colors.outline} /></Pressable>
                 </View>
               ))}
+              {badSizes.length ? (
+                <T v="bodySm" color={colors.error}>{`${badSizes.join(', ')} ${badSizes.length > 1 ? 'are not sizes' : 'is not a size'} for ${category!.name}.${category!.sizes?.types.length ? ` Use: ${category!.sizes.types.map((t) => t.name).join(', ')}.` : ''}`}</T>
+              ) : null}
+              {moreSizes.length ? (
+                <View style={{ gap: 6 }}>
+                  <T v="labelMd" color={colors.onSurfaceVariant}>Tap to add a size</T>
+                  <View style={st.gallery}>{moreSizes.map((s) => <Chip key={s} label={s} onPress={() => addSize(s)} />)}</View>
+                </View>
+              ) : null}
               {err?.field('variants') ? <T v="bodySm" color={colors.error}>{err.field('variants')}</T> : null}
               <Button small kind="ghost" icon="add" title={variantMode === 'color' ? 'Add a colour' : variantMode === 'size' ? 'Add a size' : 'Add a size / colour'} onPress={() => setVariants([...variants, { key: nextKey(), id: null, size: '', color: '', color_hex: '', sku: '', price: '', stock: '' }])} style={{ alignSelf: 'flex-start' }} />
             </>
@@ -286,7 +322,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
           <Check value={f.local_pickup} onChange={(v) => setF({ ...f, local_pickup: v })}>Shoppers can pick this up from my shop</Check>
         </Section>
 
-        <FormError error={save.error} shown={['name', 'category_id', 'price', 'compare_price', 'stock', 'image', 'gallery', 'variants', 'bulk_price', 'min_order_qty', 'shipping_charge', 'attributes', 'description', 'sku']} />
+        <FormError error={save.error} shown={['name', 'category_id', ...(units.length ? ['unit'] : []), 'price', 'compare_price', 'stock', 'image', 'gallery', 'variants', 'bulk_price', 'min_order_qty', 'shipping_charge', 'attributes', 'description', 'sku']} />
         <Button title={initial?.status === 'active' ? 'Save changes' : meta.auto_approve ? 'Publish' : 'Send for approval'} icon="publish" loading={save.isPending && save.variables === 'publish'} disabled={!ready || save.isPending} onPress={() => save.mutate('publish')} />
         <Button title="Save as draft" kind="outline" loading={save.isPending && save.variables === 'draft'} disabled={!ready || save.isPending} onPress={() => save.mutate('draft')} />
         {initial ? (
@@ -301,7 +337,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
 const st = StyleSheet.create({
   two: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   variant: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  cell: { borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 9, fontFamily: fonts.body, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface },
+  cell: { minWidth: 0, borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, paddingHorizontal: 10, paddingVertical: 9, fontFamily: fonts.body, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface },
   rowX: { paddingVertical: 8 },
   select: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surface },
   catList: { borderWidth: 1, borderColor: colors.outlineVariant, borderRadius: radius.md, maxHeight: 260, overflow: 'hidden' },

@@ -185,6 +185,8 @@ export interface ProductDetail extends Omit<ProductCard, 'store' | 'category'> {
   sizes: string[];
   colors: { name: string; hex: string | null }[];
   size_chart: SizeChart | null;
+  unit?: string | null;
+  unit_name?: string | null;
   is_bespoke: boolean;
   can_try_on: boolean;
   reviews: Review[];
@@ -618,6 +620,7 @@ export interface SellerVariant { id?: number | null; size: string | null; color:
 
 export interface SellerProductDetail extends SellerProductRow {
   category_id: number | null;
+  unit?: string | null;
   size_chart_id: number | null;
   description: string | null;
   shipping_type: 'default' | 'free' | 'fixed';
@@ -638,7 +641,12 @@ export interface SellerProductDetail extends SellerProductRow {
 export interface CategoryField { key: string; label: string; type: 'text' | 'number' | 'select' | 'yesno' | string; options: string[]; unit: string | null; required: boolean }
 
 export interface ProductFormMeta {
-  categories: { id: number; name: string; fields: CategoryField[]; variants: 'size_color' | 'size' | 'color' | 'none'; apparel: boolean }[];
+  categories: {
+    id: number; name: string; fields: CategoryField[]; variants: 'size_color' | 'size' | 'color' | 'none'; apparel: boolean;
+    /** Website 1.37.0 and later. `sizes` null: any size. */
+    units?: { key: string; name: string }[]; default_unit?: string;
+    sizes?: { types: { key: string; name: string; pattern: string; preset: string }[]; extra: string[] } | null;
+  }[];
   size_charts: { id: number; name: string }[];
   size_presets: Record<string, string>;
   product_limit: number | null;
