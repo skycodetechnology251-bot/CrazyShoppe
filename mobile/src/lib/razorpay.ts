@@ -27,17 +27,6 @@ export function upiUrls(url: string): string[] {
   return [...(own ? [own + link] : []), `${scheme}://${link}`];
 }
 
-/**
- * The browser name to open Checkout with. Razorpay hides UPI when it sees Android's WebView mark ("; wv"), so the mark
- * goes; the rest stays the phone's own.
- */
-export function checkoutUserAgent(webViewUserAgent: string): string {
-  return webViewUserAgent.replace(/;\s*wv(?=\))/i, '').replace(/\sVersion\/4\.0(?=\s)/, '');
-}
-
-/** A blank page that only tells the app the WebView's browser name. */
-export const USER_AGENT_HTML = '<!doctype html><script>window.ReactNativeWebView.postMessage(navigator.userAgent)</script>';
-
 /** The page with Razorpay Checkout that the app shows in a WebView. */
 export function checkoutHtml(p: RazorpayPayment, color: string): string {
   const options = {
@@ -49,7 +38,9 @@ export function checkoutHtml(p: RazorpayPayment, color: string): string {
     description: p.description,
     prefill: p.prefill,
     theme: { color },
-    webview_intent: true, // offer the UPI apps on the phone (GPay, PhonePe, Paytm…)
+    // Offers the UPI apps on the phone (GPay, PhonePe, Paytm…). Leave the WebView's own user agent as it is: with this option
+    // Razorpay shows UPI in a WebView, but if the "; wv" mark is removed it reports "no UPI app" 6 seconds after opening one.
+    webview_intent: true,
   };
   // A shop name with "</script>" in it must not end the script.
   const json = JSON.stringify(options).replace(/</g, '\\u003c');
