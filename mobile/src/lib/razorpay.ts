@@ -7,11 +7,36 @@ export interface RazorpayResult {
   razorpay_signature: string;
 }
 
-/** The address to open a UPI app with: Android's "intent://pay?…#Intent;scheme=upi;…" becomes "upi://pay?…". */
-export function upiUrl(url: string): string {
-  const scheme = /^intent:\/\/.*#Intent;(?:.*;)?scheme=([a-z][a-z0-9+.-]*);/i.exec(url)?.[1];
-  return scheme ? url.replace(/^intent:/i, `${scheme}:`).replace(/#Intent;.*$/i, '') : url;
+/** Links that open one UPI app directly, by its Android package. */
+const APP_LINKS: Record<string, string> = {
+  'com.google.android.apps.nbu.paisa.user': 'tez://upi/',
+  'com.phonepe.app': 'phonepe://',
+  'net.one97.paytm': 'paytmmp://',
+};
+
+/**
+ * The addresses to open a UPI app with, best first. Android's "intent://pay?…#Intent;scheme=upi;package=com.phonepe.app;end"
+ * becomes "phonepe://pay?…" (the app the buyer picked), then "upi://pay?…" (any UPI app on the phone).
+ */
+export function upiUrls(url: string): string[] {
+  const [, link, extras] = /^intent:\/\/(.*?)#Intent;(.*)$/i.exec(url) ?? [];
+  if (link === undefined) return [url];
+  const part = (name: string) => new RegExp(`(?:^|;)${name}=([^;]+)`, 'i').exec(extras)?.[1];
+  const scheme = part('scheme') ?? 'upi';
+  const own = scheme.toLowerCase() === 'upi' && /^pay\?/i.test(link) ? APP_LINKS[part('package') ?? ''] : undefined;
+  return [...(own ? [own + link] : []), `${scheme}://${link}`];
 }
+
+/**
+ * The browser name to open Checkout with. Razorpay hides UPI when it sees Android's WebView mark ("; wv"), so the mark
+ * goes; the rest stays the phone's own.
+ */
+export function checkoutUserAgent(webViewUserAgent: string): string {
+  return webViewUserAgent.replace(/;\s*wv(?=\))/i, '').replace(/\sVersion\/4\.0(?=\s)/, '');
+}
+
+/** A blank page that only tells the app the WebView's browser name. */
+export const USER_AGENT_HTML = '<!doctype html><script>window.ReactNativeWebView.postMessage(navigator.userAgent)</script>';
 
 /** The page with Razorpay Checkout that the app shows in a WebView. */
 export function checkoutHtml(p: RazorpayPayment, color: string): string {

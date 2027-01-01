@@ -67,7 +67,8 @@
       ],
       "expo-document-picker",
       "expo-iap",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withUpiApps"
     ],
     "scheme": "crazyshoppe",
     "primaryColor": "#F9BD00",
