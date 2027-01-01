@@ -451,6 +451,8 @@ export interface Plan {
   price_monthly: number;
   price_quarterly?: number;
   price_yearly: number;
+  /** Calculated from the monthly fee, like the year (website 1.39.0). */
+  price_two_years?: number;
   /** Always 0 from website 1.29.0: the marketplace takes no commission. */
   commission_rate: number | null;
   product_limit: number | null;
@@ -464,7 +466,8 @@ export interface PlanOffer extends Plan {
   current: boolean;
   trial_days: number;
   offer: { label: string; percent: number; ends_at: string | null } | null;
-  cycles: { key: string; label: string; months: number; price: number; sale_price: number }[];
+  /** From website 1.39.0 also full_price, the months at the monthly fee, and saving, the discount on it in %. */
+  cycles: { key: string; label: string; months: number; price: number; sale_price: number; full_price?: number; saving?: number }[];
 }
 
 export interface PlanInvoice {

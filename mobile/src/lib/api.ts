@@ -230,7 +230,7 @@ export const api = {
   sellerEarnings: () => get<Earnings>('/seller/earnings'),
   sellerPayout: () => post<{ ok: boolean; message: string }>('/seller/payouts'),
   sellerPayoutDetail: (id: number | string) => get<PayoutDetail>(`/seller/payouts/${id}`),
-  sellerPlan: () => get<SellerPlanState>('/seller/plan'),
+  sellerPlan: () => get<SellerPlanState>('/seller/plan?two_years=1'),
   sellerPlanChoose: (plan_id: number, billing_cycle: string) => post<PlanPaymentStart>('/seller/plan', { plan_id, billing_cycle, ...planStore }),
   sellerPlanPay: (invoice: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/pay`, planStore),
   sellerPlanRazorpayChosen: (invoice: string, token: string) => post<PlanPaymentStart>(`/seller/plan/invoices/${enc(invoice)}/razorpay-chosen`, { token }),

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclePrice, isFreePlan, planAction, planMode, sellsPlans, startCycle } from '../plans.ts';
+import { cyclePrice, isFreePlan, periodText, planAction, planMode, sellsPlans, startCycle } from '../plans.ts';
 import { checkoutHtml, upiUrls } from '../razorpay.ts';
 import type { PlanOffer, SellerPlanState } from '../types.ts';
 
@@ -24,6 +24,8 @@ test('plan periods and prices', () => {
   assert.equal(cyclePrice(offer({}), 'monthly')?.sale_price, 399);
   assert.equal(isFreePlan({ price_monthly: 0, price_yearly: 0 }), true);
   assert.equal(isFreePlan({ price_monthly: 0, price_quarterly: 900, price_yearly: 0 }), false);
+  assert.deepEqual([1, 3, 12, 24].map(periodText), ['1 month', '3 months', '1 year', '2 years']);
+  assert.equal(startCycle(state({ billing_cycle: 'two_years' }, ['monthly', 'yearly', 'two_years'])), 'two_years');
   assert.equal(planMode, 'on');
 });
 

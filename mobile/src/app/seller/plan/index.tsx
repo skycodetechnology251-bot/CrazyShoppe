@@ -11,7 +11,7 @@ import { api, ApiError } from '@/lib/api';
 import { getSiteUrl } from '@/lib/config';
 import { money, shortDate } from '@/lib/format';
 import { useLostPurchases } from '@/lib/hooks';
-import { cyclePrice, planAction, planMode, sellsPlans, startCycle } from '@/lib/plans';
+import { cyclePrice, periodText, planAction, planMode, sellsPlans, startCycle } from '@/lib/plans';
 import type { PlanOffer, SellerPlanState } from '@/lib/types';
 import { colors, radius, space } from '@/theme';
 
@@ -22,8 +22,6 @@ export default function SellerPlan() {
     </SellerGate>
   );
 }
-
-const PER: Record<string, string> = { monthly: 'month', quarterly: '3 months', yearly: 'year' };
 
 function PlanScreen() {
   const q = useQuery({ queryKey: ['seller-plan'], queryFn: api.sellerPlan });
@@ -118,9 +116,14 @@ function Offers({ s }: { s: SellerPlanState }) {
               <View style={{ gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <T v="headlineMd">{money(price.sale_price)}</T>
-                  <T v="bodyMd" color={colors.onSurfaceVariant}>for {cycle === 'quarterly' ? PER[cycle] : `1 ${PER[cycle]}`}{s.tax_rate > 0 ? ` + ${s.tax_rate}% GST` : ''}</T>
+                  <T v="bodyMd" color={colors.onSurfaceVariant}>for {periodText(price.months)}{s.tax_rate > 0 ? ` + ${s.tax_rate}% GST` : ''}</T>
                   {price.sale_price < price.price ? <T v="bodyMd" color={colors.outline} style={{ textDecorationLine: 'line-through' }}>{money(price.price)}</T> : null}
                 </View>
+                {price.months > 1 ? (
+                  <T v="bodySm" color={colors.onSurfaceVariant}>
+                    {price.saving ? <T v="labelMd" color={colors.success}>Save {price.saving}% · </T> : null}{money(price.sale_price / price.months)} a month{price.saving && price.full_price ? `, instead of ${money(price.full_price / price.months)}` : ''}
+                  </T>
+                ) : null}
                 {p.offer ? <T v="labelMd" color={colors.success}>{p.offer.label}: {p.offer.percent}% off{p.offer.ends_at ? ` until ${shortDate(p.offer.ends_at)}` : ''}</T> : null}
               </View>
             ) : <T v="bodyMd" color={colors.onSurfaceVariant}>Not sold for this period</T>}

@@ -9,6 +9,11 @@ website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo,
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 
+## What's new in 1.0.10 (website 1.39.0)
+
+- **Plans for 1 month, 1 year or 2 years.** The website calculates the longer periods from the monthly fee, less the discounts the admin sets.
+  Seller → Plan & payment and the seller sign-up show them, with what a seller saves. It asks for the 2 years with `?two_years=1`; an older website ignores that and shows its own periods.
+
 ## What's new in 1.0.9 (website 1.38.0)
 
 - **Barcode and QR code for every product.** Seller panel → Products → a product shows both for the product and for each size and

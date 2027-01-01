@@ -121,12 +121,13 @@ export function BankFields({ form, status, error }: { form: ReturnType<typeof us
   );
 }
 
-/** Paid plans: the month price, plus the quarter and year prices when set. */
+/** Paid plans: the prices for longer periods. Only websites before 1.39.0 still sell a quarter. */
 export function planPrices(p: Plan): string | null {
   if (isFreePlan(p)) return null;
   return [
     p.price_quarterly ? `${money(p.price_quarterly)} a quarter` : null,
     p.price_yearly > 0 ? `${money(p.price_yearly)} a year` : null,
+    p.price_two_years ? `${money(p.price_two_years)} for 2 years` : null,
   ].filter(Boolean).join(' · ') || null;
 }
 

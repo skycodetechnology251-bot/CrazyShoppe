@@ -23,6 +23,12 @@ export function cyclePrice(p: PlanOffer, cycle: string) {
   return p.cycles.find((c) => c.key === cycle) ?? null;
 }
 
+/** 1 → "1 month", 12 → "1 year", 24 → "2 years". */
+export function periodText(months: number): string {
+  const [n, unit] = months % 12 === 0 ? [months / 12, 'year'] : [months, 'month'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 /** The period to show first: the shop's own when it is on offer, else the first one. */
 export function startCycle(s: SellerPlanState): string {
   return s.cycles.find((c) => c.key === s.current.billing_cycle)?.key ?? s.cycles[0]?.key ?? 'monthly';
