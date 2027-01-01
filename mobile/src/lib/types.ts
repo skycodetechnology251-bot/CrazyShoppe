@@ -601,6 +601,9 @@ export interface SellerProductRow {
   name: string;
   slug: string;
   sku: string | null;
+  /** Website 1.38.0 and later. */
+  barcode?: string | null;
+  qr_url?: string;
   image: string | null;
   price: number;
   compare_price: number | null;
@@ -616,7 +619,7 @@ export interface SellerProductRow {
   updated_at: string | null;
 }
 
-export interface SellerVariant { id?: number | null; size: string | null; color: string | null; color_hex: string | null; sku: string | null; price: number | null; stock: number }
+export interface SellerVariant { id?: number | null; size: string | null; color: string | null; color_hex: string | null; sku: string | null; barcode?: string | null; qr_url?: string; price: number | null; stock: number }
 
 export interface SellerProductDetail extends SellerProductRow {
   category_id: number | null;

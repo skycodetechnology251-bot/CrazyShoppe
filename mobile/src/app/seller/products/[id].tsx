@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ProductCodes, ScanField } from '@/components/Codes';
 import { Check, FilePick, FormError, Options, Section } from '@/components/FormBits';
 import { PriceHelp } from '@/components/PriceHelp';
 import { SellerGate, StatusPill } from '@/components/SellerBits';
@@ -12,6 +13,7 @@ import { api, ApiError, type PickedFile } from '@/lib/api';
 import type { ProductFormMeta, SellerProductDetail } from '@/lib/types';
 import { planMode } from '@/lib/plans';
 import { perUnit, suggestedSizes, wrongSizes, type FormCategory } from '@/lib/units';
+import { useScanned } from '@/store/scanned';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function SellerProductScreen() {
@@ -42,6 +44,7 @@ function ProductScreen() {
 type Row = { key: string; [k: string]: string | number | null | undefined };
 let seq = 0;
 const nextKey = () => `r${++seq}`;
+const variantRows = (p: SellerProductDetail | null): Row[] => (p?.variants ?? []).map((v) => ({ key: nextKey(), id: v.id ?? null, size: v.size ?? '', color: v.color ?? '', color_hex: v.color_hex ?? '', sku: v.sku ?? '', barcode: v.barcode ?? '', price: v.price != null ? String(v.price) : '', stock: String(v.stock) }));
 const numOrUndef = (v: string) => (v.trim() === '' ? undefined : v.trim());
 
 function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: SellerProductDetail | null }) {
@@ -57,6 +60,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
     stock: initial ? String(initial.stock) : '10',
     low_stock_threshold: initial ? String(initial.low_stock_threshold) : '5',
     sku: initial?.sku ?? '',
+    barcode: initial?.barcode ?? '',
     shipping_type: initial?.shipping_type ?? 'default',
     shipping_charge: initial?.shipping_charge ? String(initial.shipping_charge) : '',
     shipping_charge_extra: initial?.shipping_charge_extra != null ? String(initial.shipping_charge_extra) : '',
@@ -68,10 +72,11 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
   const [image, setImage] = useState<PickedFile | null>(null);
   const [gallery, setGallery] = useState<PickedFile[]>([]);
   const [removeGallery, setRemoveGallery] = useState<string[]>([]);
-  const [variants, setVariants] = useState<Row[]>(() => (initial?.variants ?? []).map((v) => ({ key: nextKey(), id: v.id ?? null, size: v.size ?? '', color: v.color ?? '', color_hex: v.color_hex ?? '', sku: v.sku ?? '', price: v.price != null ? String(v.price) : '', stock: String(v.stock) })));
+  const [variants, setVariants] = useState<Row[]>(() => variantRows(initial));
   const [specs, setSpecs] = useState<Row[]>(() => (initial?.specs ?? []).map((s) => ({ key: nextKey(), title: s.title, value: s.value })));
   const [tiers, setTiers] = useState<Row[]>(() => (initial?.bulk_prices ?? []).map((t) => ({ key: nextKey(), min_qty: String(t.min_qty), price: String(t.price) })));
   const [attrs, setAttrs] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(initial?.attributes ?? {}).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)])));
+  const [variantCodes, setVariantCodes] = useState(false);
   const [catOpen, setCatOpen] = useState(!initial);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const category = meta.categories.find((c) => c.id === f.category_id) ?? null;
@@ -88,6 +93,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
   const usesVariants = variants.some((v) => v.size || v.color);
   const keptGallery = (initial?.gallery ?? []).filter((g) => !removeGallery.includes(g.path));
 
+  const knowsCodes = initial?.barcode !== undefined;
   const values = (action: 'publish' | 'draft') => ({
     action,
     name: f.name.trim(),
@@ -99,6 +105,8 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
     stock: usesVariants ? undefined : f.stock || '0',
     low_stock_threshold: numOrUndef(f.low_stock_threshold),
     sku: f.sku.trim() || undefined,
+    // Left out when this website doesn't show barcodes in the app yet, so that saving doesn't empty them.
+    barcode: knowsCodes || f.barcode.trim() ? f.barcode.trim() : undefined,
     shipping_type: f.shipping_type,
     shipping_charge: f.shipping_type === 'fixed' ? f.shipping_charge : undefined,
     shipping_charge_extra: f.shipping_type === 'fixed' ? numOrUndef(f.shipping_charge_extra) : undefined,
@@ -109,7 +117,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
     image: image ?? undefined,
     gallery: gallery.length ? gallery : undefined,
     remove_gallery: removeGallery.length ? removeGallery : undefined,
-    variants: variants.filter((v) => v.size || v.color).map((v) => ({ id: v.id ?? undefined, size: v.size || undefined, color: v.color || undefined, color_hex: v.color_hex || undefined, sku: v.sku || undefined, price: v.price || undefined, stock: v.stock || '0' })),
+    variants: variants.filter((v) => v.size || v.color).map((v) => ({ id: v.id ?? undefined, size: v.size || undefined, color: v.color || undefined, color_hex: v.color_hex || undefined, sku: v.sku || undefined, barcode: knowsCodes ? String(v.barcode ?? '').trim() : undefined, price: v.price || undefined, stock: v.stock || '0' })),
     spec_titles: specs.map((s) => s.title ?? ''),
     spec_values: specs.map((s) => s.value ?? ''),
     bulk_min_qty: tiers.map((t) => t.min_qty ?? ''),
@@ -129,6 +137,9 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
         setImage(null);
         setGallery([]);
         setRemoveGallery([]);
+        // New sizes have their number and barcode now; saving again must not add them a second time.
+        setVariants(variantRows(r.data));
+        setF((x) => ({ ...x, barcode: r.data.barcode ?? '' }));
       }
     },
   });
@@ -154,6 +165,14 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
     const empty = variants.findIndex((v) => !String(v.size ?? '').trim());
     setVariants(empty >= 0 ? variants.map((v, i) => (i === empty ? { ...v, size } : v)) : [...variants, { key: nextKey(), id: null, size, color: '', color_hex: '', sku: '', price: '', stock: '' }]);
   };
+
+  // A barcode that the scan screen read for this form.
+  useEffect(() => useScanned.subscribe(({ field, code, clear }) => {
+    if (!field || !code) return;
+    clear();
+    if (field === 'barcode') setF((x) => ({ ...x, barcode: code }));
+    else setVariants((rows) => rows.map((v) => (`barcode:${v.key}` === field ? { ...v, barcode: code } : v)));
+  }), []);
 
   const sorted = useMemo(() => [...meta.categories].sort((a, b) => a.name.localeCompare(b.name)), [meta.categories]);
 
@@ -213,6 +232,8 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
           </View>
           <Field label="Description" value={f.description} onChangeText={set('description')} multiline style={{ minHeight: 110, textAlignVertical: 'top' }} error={err?.field('description')} />
           <Field label="SKU (optional)" value={f.sku} onChangeText={set('sku')} autoCapitalize="characters" error={err?.field('sku')} />
+          <ScanField field="barcode" label="Barcode (optional)" value={f.barcode} onChange={set('barcode')} error={err?.field('barcode')} />
+          <T v="bodySm" color={colors.onSurfaceVariant}>Scan or type the code on the pack. Leave it empty if there is none: the product gets its own.</T>
         </Section>
 
         {category?.fields.length ? (
@@ -276,6 +297,14 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
                   <Pressable onPress={() => setVariants(variants.filter((_, j) => j !== i))} hitSlop={8} style={st.rowX}><Icon name="delete" color={colors.outline} /></Pressable>
                 </View>
               ))}
+              {knowsCodes && variants.some((v) => v.id) ? (
+                <>
+                  <Pressable onPress={() => setVariantCodes(!variantCodes)}><T v="labelLg" color={colors.primary}>{variantCodes ? 'Hide barcodes' : 'Change barcodes'}</T></Pressable>
+                  {variantCodes ? variants.filter((v) => v.id).map((v) => (
+                    <ScanField key={v.key} field={`barcode:${v.key}`} label={`Barcode, ${[v.size, v.color].filter(Boolean).join(' / ')}`} value={String(v.barcode ?? '')} onChange={(x) => setVariants(variants.map((r) => (r.key === v.key ? { ...r, barcode: x } : r)))} />
+                  )) : null}
+                </>
+              ) : null}
               {badSizes.length ? (
                 <T v="bodySm" color={colors.error}>{`${badSizes.join(', ')} ${badSizes.length > 1 ? 'are not sizes' : 'is not a size'} for ${category!.name}.${category!.sizes?.types.length ? ` Use: ${category!.sizes.types.map((t) => t.name).join(', ')}.` : ''}`}</T>
               ) : null}
@@ -298,6 +327,8 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
             <Options label="Size chart (optional)" value={f.size_chart_id ?? 0} onChange={(v) => setF({ ...f, size_chart_id: v || null })} options={[{ value: 0, label: 'None' }, ...meta.size_charts.map((c) => ({ value: c.id, label: c.name }))]} />
           ) : null}
         </Section>
+
+        {initial ? <ProductCodes product={initial} /> : null}
 
         <Section title="Specifications (optional)" icon="list">
           {specs.map((sp, i) => (
@@ -322,7 +353,7 @@ function ProductForm({ meta, initial }: { meta: ProductFormMeta; initial: Seller
           <Check value={f.local_pickup} onChange={(v) => setF({ ...f, local_pickup: v })}>Shoppers can pick this up from my shop</Check>
         </Section>
 
-        <FormError error={save.error} shown={['name', 'category_id', ...(units.length ? ['unit'] : []), 'price', 'compare_price', 'stock', 'image', 'gallery', 'variants', 'bulk_price', 'min_order_qty', 'shipping_charge', 'attributes', 'description', 'sku']} />
+        <FormError error={save.error} shown={['name', 'category_id', ...(units.length ? ['unit'] : []), 'price', 'compare_price', 'stock', 'image', 'gallery', 'variants', 'bulk_price', 'min_order_qty', 'shipping_charge', 'attributes', 'description', 'sku', 'barcode']} />
         <Button title={initial?.status === 'active' ? 'Save changes' : meta.auto_approve ? 'Publish' : 'Send for approval'} icon="publish" loading={save.isPending && save.variables === 'publish'} disabled={!ready || save.isPending} onPress={() => save.mutate('publish')} />
         <Button title="Save as draft" kind="outline" loading={save.isPending && save.variables === 'draft'} disabled={!ready || save.isPending} onPress={() => save.mutate('draft')} />
         {initial ? (

@@ -9,6 +9,17 @@ website (v1.13.0): a CrazyShoppe Yellow header (`#F9BD00`) with the smiley logo,
 (`#8B5E34`), amber "Buy Now" (`#FF9F0A`) on a warm sandal background (`#F8F1E5`), with Alatsi + Instrument Sans.
 All colours live in `src/theme/index.ts`; the logo is `assets/logo.png`.
 
+## What's new in 1.0.9 (website 1.38.0)
+
+- **Barcode and QR code for every product.** Seller panel → Products → a product shows both for the product and for each size and
+  colour: print a label on a printer added to the phone, send the label as a PDF, or share the link. Barcodes can be scanned into the form.
+- **Scan.** *Scan a product* in the seller panel finds the seller's own product by barcode or QR code. Shoppers scan a QR code from the
+  search screen and get the product in its maker's shop, with the size and colour chosen.
+- **Units and sizes** that fit the category (website 1.37.0).
+
+Codes are read and drawn in `src/lib/codes.ts`, shown by `src/components/Codes.tsx`, and scanned in `src/app/scan.tsx` (expo-camera).
+On an older website the codes do not appear.
+
 ## What's new in 1.0.6 (website 1.31.0)
 
 - **No commission.** Plans, the dashboard, earnings and orders show that the seller keeps the full price.

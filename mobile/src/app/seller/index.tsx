@@ -31,6 +31,7 @@ function Dashboard() {
   const actions: { icon: string; label: string; href?: Href; onPress?: () => void; badge?: number }[] = [
     { icon: 'add_box', label: 'Add product', href: { pathname: '/seller/products/[id]', params: { id: 'new' } } },
     { icon: 'inventory_2', label: 'Products & stock', href: '/seller/products' },
+    { icon: 'qr_code_scanner', label: 'Scan a product', href: { pathname: '/scan', params: { seller: '1' } } },
     { icon: 'local_shipping', label: 'Orders', href: '/seller/orders', badge: d?.stats.to_ship },
     { icon: 'forum', label: 'Chats', href: '/seller/inbox', badge: d?.stats.unread_messages },
     { icon: 'account_balance_wallet', label: 'Earnings', href: '/seller/earnings' },

@@ -22,7 +22,7 @@ import { useCart } from '@/store/cart';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function ProductScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, v } = useLocalSearchParams<{ slug: string; v?: string }>();
   const q = useQuery({ queryKey: ['product', slug], queryFn: () => api.product(slug).then((r) => r.data) });
   return (
     <View style={{ flex: 1 }}>
@@ -30,7 +30,7 @@ export default function ProductScreen() {
         title={q.data?.name}
         right={<><SearchIcon /><CartButton /></>}
       />
-      {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <ProductBody p={q.data} />}
+      {q.isPending ? <Loading /> : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : <ProductBody p={q.data} variantId={Number(v) || null} />}
     </View>
   );
 }
@@ -40,7 +40,7 @@ function SearchIcon() {
   return <HeaderIcon icon="search" label="Search" onPress={() => router.push('/search')} />;
 }
 
-function ProductBody({ p }: { p: ProductDetail }) {
+function ProductBody({ p, variantId }: { p: ProductDetail; variantId: number | null }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -48,7 +48,8 @@ function ProductBody({ p }: { p: ProductDetail }) {
   const add = useCart((s) => s.add);
   const user = useAuth((s) => s.user);
 
-  const firstInStock = p.variants.find((v) => v.stock > 0);
+  // A scanned QR code can name the size and colour.
+  const firstInStock = p.variants.find((v) => v.id === variantId) ?? p.variants.find((v) => v.stock > 0);
   const [size, setSize] = useState<string | null>(firstInStock?.size ?? p.sizes[0] ?? null);
   const [color, setColor] = useState<string | null>(firstInStock?.color ?? p.colors[0]?.name ?? null);
   const [options, setOptions] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(p.options).map(([k, v]) => [k, v[0]])));

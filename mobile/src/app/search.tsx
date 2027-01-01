@@ -71,7 +71,7 @@ export default function Search() {
           />
           {q.isFetching ? <ActivityIndicator size="small" color={colors.primary} /> : text ? (
             <Pressable onPress={() => setText('')} hitSlop={8} accessibilityLabel="Clear"><Icon name="close" size={18} color={colors.onSurfaceVariant} /></Pressable>
-          ) : null}
+          ) : <Pressable onPress={() => router.push('/scan')} hitSlop={8} accessibilityLabel="Scan a product's QR code"><Icon name="qr_code_scanner" size={20} color={colors.primary} /></Pressable>}
         </View>
       </View>
 

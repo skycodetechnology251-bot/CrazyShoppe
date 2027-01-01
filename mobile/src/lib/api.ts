@@ -157,6 +157,8 @@ export const api = {
   products: (p: ExploreParams) => get<ProductsResponse>('/products' + toQuery({ ...p, facets: p.facets === false ? '0' : undefined })),
   product: (slug: string) => get<{ data: ProductDetail }>(`/products/${encodeURIComponent(slug)}`),
   suggest: (q: string, signal?: AbortSignal) => get<SuggestResponse>('/search/suggest' + toQuery({ q }), signal),
+  /** What a product's QR code opens; product is null when it is not on sale. Website 1.38.0 and later. */
+  openQr: (code: string) => get<{ product: string | null; variant_id: number | null; store: string }>(`/q/${enc(code)}`),
   stores: (page = 1, seller_type?: SellerType) => get<Paged<StoreCard>>('/stores' + toQuery({ page, seller_type })),
   manufacturers: (p: { category?: string; page?: number } = {}) => get<Paged<StoreCard> & { category: Category | null }>('/manufacturers' + toQuery(p)),
   store: (slug: string, p: { sort?: string; category?: string; page?: number } = {}) =>
@@ -208,6 +210,8 @@ export const api = {
   sellerDashboard: (range = 30) => get<SellerDashboard>('/seller/dashboard' + toQuery({ range })),
   sellerProducts: (p: { q?: string; status?: string; stock?: string; page?: number } = {}) =>
     get<Paged<SellerProductRow> & { stats: SellerSalesStats }>('/seller/products' + toQuery(p)),
+  /** The seller's own product with a scanned barcode, SKU or QR code. Website 1.38.0 and later. */
+  sellerFindCode: (code: string) => get<{ product: SellerProductRow; variant_id: number | null }>('/seller/products/find' + toQuery({ code })),
   sellerProductForm: () => get<ProductFormMeta>('/seller/products/form'),
   sellerProduct: (id: number | string) => get<{ data: SellerProductDetail }>(`/seller/products/${id}`),
   sellerSaveProduct: (id: number | null, values: Record<string, unknown>) =>

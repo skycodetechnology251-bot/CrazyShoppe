@@ -2,7 +2,7 @@
   "expo": {
     "name": "CrazyShoppe",
     "slug": "crazyshoppe",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.crazyshoppe.app",
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Choose photos for try-on, your products, your shop and your seller documents.",
-        "NSCameraUsageDescription": "Take photos for try-on, your products and your seller documents."
+        "NSCameraUsageDescription": "Take photos for try-on, your products and your seller documents, and scan barcodes and QR codes."
       }
     },
     "android": {
@@ -23,7 +23,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.crazyshoppe.app",
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -45,7 +45,15 @@
         "expo-image-picker",
         {
           "photosPermission": "Choose photos for try-on, your products, your shop and your seller documents.",
-          "cameraPermission": "Take photos for try-on, your products and your seller documents."
+          "cameraPermission": "Take photos for try-on, your products and your seller documents, and scan barcodes and QR codes."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take photos for try-on, your products and your seller documents, and scan barcodes and QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ],
       "expo-web-browser",

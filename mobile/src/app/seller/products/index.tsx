@@ -46,11 +46,11 @@ function Products() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title="Products & stock" right={<HeaderIcon icon="add" label="Add product" onPress={add} />} />
+      <BackBar title="Products & stock" right={<><HeaderIcon icon="qr_code_scanner" label="Scan a product" onPress={() => router.push({ pathname: '/scan', params: { seller: '1' } })} /><HeaderIcon icon="add" label="Add product" onPress={add} /></>} />
       <View style={{ padding: space.page, paddingBottom: 0, gap: space.sm }}>
         <View style={st.search}>
           <Icon name="search" size={20} color={colors.onSurfaceVariant} />
-          <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} placeholder="Search your products" placeholderTextColor={colors.outline} returnKeyType="search" style={st.searchInput} />
+          <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => setSearch(q.trim())} placeholder="Search name, SKU or barcode" placeholderTextColor={colors.outline} returnKeyType="search" style={st.searchInput} />
           {q ? <Pressable onPress={() => { setQ(''); setSearch(''); }} hitSlop={8}><Icon name="close" size={18} color={colors.outline} /></Pressable> : null}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
